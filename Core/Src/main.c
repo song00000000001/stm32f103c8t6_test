@@ -19,6 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "tim.h"
+#include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -44,6 +45,9 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
+#define uart1_buf_size 26   //【重要】将缓冲区大小精确定义为协议长度
+uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
+uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
 
 /* USER CODE END PV */
 
@@ -88,6 +92,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_TIM1_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -106,7 +111,22 @@ int main(void)
   __HAL_TIM_SetAutoreload(&htim1,count_period);			//配置定时器周期 
   __HAL_TIM_SetCompare(&htim1,TIM_CHANNEL_1, 500);    	//修改比较值，修改占空比
   HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
+	
+	//3.串口
+	__HAL_UART_ENABLE_IT    (&huart1, UART_IT_IDLE);  										// 使能串口IDLE中断,ai说是不需要,等会测试一下
+	HAL_UART_Transmit(&huart1, test_buf, sizeof(test_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
+	HAL_UART_Receive_IT(&huart1,uart1_buf,uart1_buf_size); 								//手动打开第一次串口接收
 
+//以下是ai给的
+	// 【核心】开启中断接收，并指定接收26个字节
+  // 注意：这里不再需要手动使能IDLE中断了
+	if (HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size) != HAL_OK)
+  {
+    // 错误处理
+    Error_Handler();
+  }
+//end
+	
   while (1)
   {
     /* USER CODE END WHILE */
@@ -156,7 +176,28 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+// main.c
 
+/* USER CODE BEGIN 4 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
+{
+    // 判断是否是串口1触发的中断
+    if (huart->Instance == USART1)
+    {
+        // 此时，uart1_buf中已经有26个字节的数据了
+        // 我们在这里执行数据校验和处理
+        if (uart1_buf[0] == 'S')
+        {
+            //业务逻辑
+            
+        }
+				HAL_UART_Transmit(&huart1, uart1_buf, sizeof(uart1_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
+	
+        //处理完数据后，必须重新开启下一次接收
+        HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
+    }
+}
+/* USER CODE END 4 */
 /* USER CODE END 4 */
 
 /**
