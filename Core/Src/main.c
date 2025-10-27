@@ -95,17 +95,18 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   
-  //1.µãÁÁ°åÔØled
+  //1.ç‚¹äº®æ¿è½½led
   HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET);
   
-  //2.ÅäÖÃpwmÏà¹Ø
-  uint16_t freq = 1000;									//ÆµÂÊ
-  uint16_t count_period = 1000000/freq;					//ÖÜÆÚ
-  float delta_pwm = 0.5;								//Õ¼¿Õ±È
-  uint16_t ccr = delta_pwm*count_period;				//¶¨Ê±Æ÷Òç³ö¼Ä´æÆ÷µÄ±È½ÏÖµ
-  __HAL_TIM_SetAutoreload(&htim1,count_period);			//ÅäÖÃ¶¨Ê±Æ÷ÖÜÆÚ 
-  __HAL_TIM_SetCompare(&htim1,TIM_CHANNEL_1, 500);    	//ĞŞ¸Ä±È½ÏÖµ£¬ĞŞ¸ÄÕ¼¿Õ±È
+  //2.é…ç½®pwmç›¸å…³
+  uint16_t freq = 1000;									//é¢‘ç‡
+  uint16_t count_period = 1000000/freq;					//å‘¨æœŸ
+  float delta_pwm = 0.5;								//å ç©ºæ¯”
+  uint16_t ccr = delta_pwm*count_period;				//å®šæ—¶å™¨æº¢å‡ºå¯„å­˜å™¨çš„æ¯”è¾ƒå€¼
+  __HAL_TIM_SetAutoreload(&htim1,count_period);			//é…ç½®å®šæ—¶å™¨å‘¨æœŸ 
+  __HAL_TIM_SetCompare(&htim1,TIM_CHANNEL_1, 500);    	//ä¿®æ”¹æ¯”è¾ƒå€¼ï¼Œä¿®æ”¹å ç©ºæ¯”
   HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
+
   while (1)
   {
     /* USER CODE END WHILE */
