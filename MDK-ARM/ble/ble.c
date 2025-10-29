@@ -79,9 +79,9 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 						//限幅
 						if(freq<1) //最低频率,其实可以设0.0001f~100,但是那样算出来的周期就太长了,故不需要如此
 							freq=1;//加小值以防除以0错误
-						if(freq>100) //最高频率,下面计算时记得改
+						if(freq>=100) //最高频率,下面计算时记得改
 							freq=100;
-						led_cycle=(uint16_t) (100- freq);
+						led_cycle=(uint16_t) (101- freq);
 						
         }
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串

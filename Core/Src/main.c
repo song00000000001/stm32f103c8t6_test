@@ -137,7 +137,7 @@ int main(void)
 			led_count++;
 		
 		//vofa打印频率曲线
-		//vofa_send(freq);
+		vofa_send(freq);
 		
 		//显示
 		oled_showFloat(0,16,freq,2,1,16,1);
