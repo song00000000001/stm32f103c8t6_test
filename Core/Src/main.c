@@ -27,7 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "ble.h"
 #include "oled.h"
-
+#include "breathing_led.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -95,6 +95,7 @@ int main(void)
   MX_TIM1_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
+  MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -103,25 +104,27 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   
   //1.点亮板载led
-  HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET);
-  
-  //2.配置pwm相关
-  uint16_t freq = 1000;									//频率
-  uint16_t count_period = 1000000/freq;					//周期
-  float delta_pwm = 0.5;								//占空比
-  uint16_t ccr = delta_pwm*count_period;				//定时器溢出寄存器的比较值
-  __HAL_TIM_SetAutoreload(&htim1,count_period);			//配置定时器周期 
-  __HAL_TIM_SetCompare(&htim1,TIM_CHANNEL_1, 500);    	//修改比较值，修改占空比
-  HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
+  HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
+ 
+  //2.配置呼吸灯
+  led_init();
 	
-		//3.串口
-		ble_Init();	
+	//3.串口
+	ble_Init();	
+	
+	//4.oled
+	oled_Init();
+	oled_showString(0,16,(uint8_t *)"helloworld!",16,1);
+	oled_refresh();
+	
+	//task3动态显示姓名
+	oled_show_name_rolling_adapted();
 	
   while (1)
   {
-		 HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET);
+		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
 		HAL_Delay(500);
-		HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_SET);
+		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_SET);
 		HAL_Delay(500);
     /* USER CODE END WHILE */
 

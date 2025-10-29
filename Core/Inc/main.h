@@ -57,10 +57,10 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define LED_Pin GPIO_PIN_13
-#define LED_GPIO_Port GPIOC
-#define led_ex_Pin GPIO_PIN_8
-#define led_ex_GPIO_Port GPIOA
+#define led_board_Pin GPIO_PIN_13
+#define led_board_GPIO_Port GPIOC
+#define beep_Pin GPIO_PIN_6
+#define beep_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
