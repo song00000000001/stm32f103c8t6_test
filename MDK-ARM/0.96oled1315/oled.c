@@ -3,7 +3,7 @@
 #include "oledfont.h"  	      
 #include "math.h"
 
-uint8_t oled_GRAM[144][8];
+uint8_t oled_gram[144][8];
 
 //oled的初始化
 void oled_Init(void)
@@ -221,7 +221,7 @@ void oled_refresh(void)
 	   oled_write_byte(0x00,oled_CMD);   //设置低列起始地址
 	   oled_write_byte(0x10,oled_CMD);   //设置高列起始地址
 	   for(n=0;n<128;n++)
-		 oled_write_byte(oled_GRAM[n][i],oled_DATA);
+		 oled_write_byte(oled_gram[n][i],oled_DATA);
   }
 }
 //清屏函数
@@ -232,7 +232,7 @@ void oled_clear()
 	{
 	   for(n=0;n<128;n++)
 			{
-			 oled_GRAM[n][i]=0;//清除所有数据
+			 oled_gram[n][i]=0;//清除所有数据
 			}
   }
 	oled_refresh();//更新显示
@@ -249,13 +249,13 @@ void oled_drawPoint(uint8_t x,uint8_t y,uint8_t t)
 	m=y%8;
 	n=1<<m;
 	if(t){
-		oled_GRAM[x][i]|=n;
+		oled_gram[x][i]|=n;
 	}
 	else
 	{
-		oled_GRAM[x][i]=~oled_GRAM[x][i];
-		oled_GRAM[x][i]|=n;
-		oled_GRAM[x][i]=~oled_GRAM[x][i];
+		oled_gram[x][i]=~oled_gram[x][i];
+		oled_gram[x][i]|=n;
+		oled_gram[x][i]=~oled_gram[x][i];
 	}
 }
 
@@ -844,7 +844,7 @@ void oled_Scrolldisplay(uint8_t num,uint8_t space)
 						{
 							for(n=0;n<8;n++)
 							{
-								oled_GRAM[i-1][n]=oled_GRAM[i][n];
+								oled_gram[i-1][n]=oled_gram[i][n];
 							}
 						}
            oled_refresh();
@@ -857,7 +857,7 @@ void oled_Scrolldisplay(uint8_t num,uint8_t space)
 		{
 			for(n=0;n<8;n++)
 			{
-				oled_GRAM[i-1][n]=oled_GRAM[i][n];
+				oled_gram[i-1][n]=oled_gram[i][n];
 			}
 		}
 		oled_refresh();
@@ -918,8 +918,8 @@ void oled_show_name_rolling_adapted(void)
         uint8_t temp_col_buffer[2]; 
         
         // 2. 把第0列的数据（跨越2个页）存入临时缓冲区
-        temp_col_buffer[0] = oled_GRAM[0][0]; // 保存Page 0的数据
-        temp_col_buffer[1] = oled_GRAM[0][1]; // 保存Page 1的数据
+        temp_col_buffer[0] = oled_gram[0][0]; // 保存Page 0的数据
+        temp_col_buffer[1] = oled_gram[0][1]; // 保存Page 1的数据
 
         // 3. 将后续列的数据（1到47列）依次向左搬移一格
         // 遍历所有需要移动的列
@@ -928,13 +928,13 @@ void oled_show_name_rolling_adapted(void)
             // 遍历滚动区域涉及的所有页 (这里是Page 0和Page 1)
             for (uint8_t page = 0; page < 2; page++)
             {
-                oled_GRAM[col][page] = oled_GRAM[col + 1][page];
+                oled_gram[col][page] = oled_gram[col + 1][page];
             }
         }
 
         // 4. 把临时缓冲区的数据（即原始的第0列）填到最后一列（第47列）
-        oled_GRAM[47][0] = temp_col_buffer[0];
-        oled_GRAM[47][1] = temp_col_buffer[1];
+        oled_gram[47][0] = temp_col_buffer[0];
+        oled_gram[47][1] = temp_col_buffer[1];
 
         // 5. 刷新整个屏幕以显示滚动效果
         oled_refresh();

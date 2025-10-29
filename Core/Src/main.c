@@ -113,8 +113,12 @@ int main(void)
 	oled_Init();
 	
 	//task3动态显示姓名
-	//oled_show_name_rolling_adapted();
-	
+	oled_showChinese(0, 0, 0);  // 在 GRAM 的 [0..15][0..1] 区域写入数据
+	oled_showChinese(16, 0, 1); // 在 GRAM 的 [16..31][0..1] 区域写入数据
+	oled_showChinese(32, 0, 2); // 在 GRAM 的 [32..47][0..1] 区域写入数据
+	// 刷新一次，显示初始状态
+  oled_refresh();
+		
 	//task1呼吸灯
 	uint8_t led_count=0;
 	bool over_flag=false;
@@ -140,7 +144,31 @@ int main(void)
 		vofa_send(2,freq,(float)led_count);
 		
 		//显示
+		// 1. 定义一个临时缓冲区，用于保存最左侧一列的数据
+		// 因为滚动区域的高度是16像素，跨越2个页，所以缓冲区大小是2
+		uint8_t temp_col_buffer[2]; 
+
+		// 2. 把第0列的数据（跨越2个页）存入临时缓冲区
+		temp_col_buffer[0] = oled_gram[0][0]; // 保存Page 0的数据
+		temp_col_buffer[1] = oled_gram[0][1]; // 保存Page 1的数据 
+
+		// 3. 将后续列的数据（1到47列）依次向左搬移一格
+		// 遍历所有需要移动的列
+		for (uint8_t col = 0; col < 47; col++) 
+		{
+				// 遍历滚动区域涉及的所有页 (这里是Page 0和Page 1)
+				for (uint8_t page = 0; page < 2; page++)
+				{
+						oled_gram[col][page] = oled_gram[col + 1][page];
+				}
+		}
+
+		// 4. 把临时缓冲区的数据（即原始的第0列）填到最后一列（第47列）
+		oled_gram[47][0] = temp_col_buffer[0];
+		oled_gram[47][1] = temp_col_buffer[1];
+				
 		oled_showFloat(0,16,freq,2,1,16,1);
+		*(uart1_buf+13)='\0';
 		oled_showString(0,32,uart1_buf,16,1);
 		oled_refresh();
 		

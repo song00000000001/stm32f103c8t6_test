@@ -112,5 +112,6 @@ void oled_showPicture(uint8_t x, uint8_t y, uint8_t sizex, uint8_t sizey, uint8_
 void oled_Test(void);//填充测试
 void fps(void);
 
+extern uint8_t oled_gram[144][8];
 #endif
 
