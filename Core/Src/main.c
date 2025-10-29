@@ -24,7 +24,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -45,7 +45,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-#define uart1_buf_size 26   //【重要】将缓冲区大小精确定义为协议长度
+#define uart1_buf_size 5   //【重要】将缓冲区大小精确定义为协议长度
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
 
@@ -120,15 +120,21 @@ int main(void)
 //以下是ai给的
 	// 【核心】开启中断接收，并指定接收26个字节
   // 注意：这里不再需要手动使能IDLE中断了
-	if (HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size) != HAL_OK)
+	/*if (HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size) != HAL_OK)
   {
     // 错误处理
+			HAL_UART_Transmit(&huart1, test_buf, sizeof(test_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
     Error_Handler();
-  }
+	
+  }*/
 //end
 	
   while (1)
   {
+		 HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET);
+		HAL_Delay(500);
+		HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_SET);
+		HAL_Delay(500);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -181,21 +187,18 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-    // 判断是否是串口1触发的中断
-    if (huart->Instance == USART1)
-    {
-        // 此时，uart1_buf中已经有26个字节的数据了
-        // 我们在这里执行数据校验和处理
+   if ( huart->Instance== USART1)
+   {
         if (uart1_buf[0] == 'S')
         {
             //业务逻辑
             
         }
-				HAL_UART_Transmit(&huart1, uart1_buf, sizeof(uart1_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
-	
+				HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
+				memset(uart1_buf,sizeof(uint8_t),uart1_buf_size);
         //处理完数据后，必须重新开启下一次接收
         HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
-    }
+   }
 }
 /* USER CODE END 4 */
 /* USER CODE END 4 */
