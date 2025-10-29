@@ -13,7 +13,7 @@ extern float freq;
 
 void ble_Init(void);
 void ble_print(uint8_t* buf,uint16_t len);
-void vofa_send(float x);
+void vofa_send(int num, ...);
 //struct pid_inc;  
 //struct pid_pos;
 

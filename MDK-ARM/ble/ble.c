@@ -53,18 +53,29 @@ float BLE_Parse_led()
 	return val;
 }
 
-//vofa+串口打印
-void vofa_send(float x){
-	memcpy(&ble_txBuffer[0], &x, 4);
-		
-	//添加帧尾 0x00, 0x00, 0x80, 0x7F
-	uint8_t tail=4;
-	ble_txBuffer[tail] = 0x00;
-	ble_txBuffer[tail+1] = 0x00;
-	ble_txBuffer[tail+2] = 0x80;
-	ble_txBuffer[tail+3] = 0x7F;
+#include <stdarg.h>
+#include <string.h>
 
-	ble_print((uint8_t*)ble_txBuffer, tail+4);
+void vofa_send(int num, ...) {
+    va_list args;
+    va_start(args, num);
+    
+    // 拷贝所有float参数到缓冲区
+    for (int i = 0; i < num; i++) {
+        float value = va_arg(args, double); // float在可变参数中会自动提升为double
+        memcpy(&ble_txBuffer[i * 4], &value, 4);
+    }
+    
+    va_end(args);
+    
+    // 添加帧尾 0x00, 0x00, 0x80, 0x7F
+    uint8_t tail = num * 4;
+    ble_txBuffer[tail] = 0x00;
+    ble_txBuffer[tail + 1] = 0x00;
+    ble_txBuffer[tail + 2] = 0x80;
+    ble_txBuffer[tail + 3] = 0x7F;
+
+    ble_print((uint8_t*)ble_txBuffer, tail + 4);
 }
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
