@@ -5,7 +5,7 @@
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
-float freq=0;
+float freq=1;
 
 void ble_Init(void)
 {
