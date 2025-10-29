@@ -28,6 +28,7 @@
 #include "ble.h"
 #include "oled.h"
 #include "breathing_led.h"
+#include <stdbool.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -92,7 +93,6 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
-  MX_TIM1_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
@@ -102,30 +102,48 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  
-  //1.点亮板载led
-  HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
  
-  //2.配置呼吸灯
+  //1.配置呼吸灯
   led_init();
-	
-	//3.串口
+
+	//2.串口
 	ble_Init();	
 	
-	//4.oled
+	//3.oled
 	oled_Init();
 	oled_showString(0,16,(uint8_t *)"helloworld!",16,1);
 	oled_refresh();
 	
 	//task3动态显示姓名
-	oled_show_name_rolling_adapted();
+	//oled_show_name_rolling_adapted();
+	
+	//task1呼吸灯
+	uint8_t led_count=0;
+	bool over_flag=false;
 	
   while (1)
   {
-		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
-		HAL_Delay(500);
-		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_SET);
-		HAL_Delay(500);
+		//设置亮度
+		led_brightness(led_count);
+		
+		//控制亮度范围
+		if(led_count>led_cycle){
+			over_flag=true;
+		}
+		if(led_count<=0){
+			over_flag=false;
+		}
+		if(over_flag)
+			led_count--;
+		else 
+			led_count++;
+		
+		//显示亮度
+		oled_showFloat(0,32,led_count,4,0,16,1);
+		oled_refresh();
+		
+		//呼吸灯延时
+		HAL_Delay(1);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
