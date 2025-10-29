@@ -64,7 +64,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 							freq=1;//加小值以防除以0错误
 						if(freq>100) //最高频率,下面计算时记得改
 							freq=100;
-						led_cycle=(uint16_t) (100/ freq);
+						led_cycle=(uint16_t) (100- freq);
         }
 				HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
 				//memset(uart1_buf, 0, uart1_buf_size);
