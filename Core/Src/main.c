@@ -113,21 +113,14 @@ int main(void)
   HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
 	
 	//3.串口
-	__HAL_UART_ENABLE_IT    (&huart1, UART_IT_IDLE);  										// 使能串口IDLE中断,ai说是不需要,等会测试一下
-	HAL_UART_Transmit(&huart1, test_buf, sizeof(test_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
-	HAL_UART_Receive_IT(&huart1,uart1_buf,uart1_buf_size); 								//手动打开第一次串口接收
-
-//以下是ai给的
-	// 【核心】开启中断接收，并指定接收26个字节
-  // 注意：这里不再需要手动使能IDLE中断了
-	/*if (HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size) != HAL_OK)
+	
+	HAL_UART_Transmit(&huart1, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1, 100); //串口发送测试字符串
+	if (HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size) != HAL_OK)//手动打开第一次串口接收,并**同时**检查状态。第二次会返回busy。
   {
     // 错误处理
-			HAL_UART_Transmit(&huart1, test_buf, sizeof(test_buf)/sizeof(uint8_t), 100); //串口发送测试字符串
+		HAL_UART_Transmit(&huart1,(uint8_t *) "uart1_error\n",12, 100); 
     Error_Handler();
-	
-  }*/
-//end
+  }
 	
   while (1)
   {
@@ -195,11 +188,34 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
             
         }
 				HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
-				memset(uart1_buf,sizeof(uint8_t),uart1_buf_size);
+				//memset(uart1_buf, 0, uart1_buf_size);
         //处理完数据后，必须重新开启下一次接收
         HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
    }
 }
+/*
+// 【新增】错误回调函数
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART1)
+    {
+        // 判断是否是 Overrun Error
+        if (HAL_UART_GetError(huart) & HAL_UART_ERROR_ORE)
+        {
+            // ORE 错误发生后，HAL库会自动停止接收。
+            // 我们需要在这里手动清除ORE标志位，并重新启动接收。
+            
+            // F1系列HAL库的ORE标志位需要先读SR再读DR来清除
+            __HAL_UART_CLEAR_OREFLAG(huart);
+            
+            // 重新开启接收
+            // 注意：这里不能用 Abort 函数，因为它会触发另一次ErrorCallback导致死循环
+            // 最稳妥的方式是直接重新调用接收函数
+            HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
+        }
+    }
+}
+*/
 /* USER CODE END 4 */
 /* USER CODE END 4 */
 
