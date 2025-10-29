@@ -3,7 +3,9 @@
 #include "breathing_led.h"
 
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
+uint8_t  ble_txBuffer[64];//串口发送缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
+float freq=0;
 
 void ble_Init(void)
 {
@@ -16,7 +18,7 @@ void ble_Init(void)
   }
 }
 
-void ble_print(char* buf,uint16_t len)
+void ble_print(uint8_t* buf,uint16_t len)
 {
 	HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);
 }
@@ -51,6 +53,20 @@ float BLE_Parse_led()
 	return val;
 }
 
+//vofa+串口打印
+void vofa_send(float x){
+	memcpy(&ble_txBuffer[0], &x, 4);
+		
+	//添加帧尾 0x00, 0x00, 0x80, 0x7F
+	uint8_t tail=4;
+	ble_txBuffer[tail] = 0x00;
+	ble_txBuffer[tail+1] = 0x00;
+	ble_txBuffer[tail+2] = 0x80;
+	ble_txBuffer[tail+3] = 0x7F;
+
+	ble_print((uint8_t*)ble_txBuffer, tail+4);
+}
+
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
    if ( huart->Instance== USART1)
@@ -58,22 +74,24 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         if (uart1_buf[0] == 'S')
         {
 						//业务逻辑
-						uint16_t freq=BLE_Parse_led();//输入1~100,数字越大变化越快
+						freq=BLE_Parse_led();//输入1~100,数字越大变化越快
+						
 						//限幅
 						if(freq<1) //最低频率,其实可以设0.0001f~100,但是那样算出来的周期就太长了,故不需要如此
 							freq=1;//加小值以防除以0错误
 						if(freq>100) //最高频率,下面计算时记得改
 							freq=100;
 						led_cycle=(uint16_t) (100- freq);
+						
         }
-				HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
+				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
 				//memset(uart1_buf, 0, uart1_buf_size);
         //处理完数据后，必须重新开启下一次接收
         HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
    }
 }
 
-/*
+
 // 【新增】错误回调函数
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
 {
@@ -95,32 +113,3 @@ void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
         }
     }
 }
- //vofa+´®¿ڴ򓡍
-        float tmp;
-        uint8_t tail=16;
-             
-        if( 0&&ANGLE_PID){// && tim5_count>=4 ){				                              
-            tmp = (float)(pid_angle_x.now);
-            memcpy(&ble_txBuffer[0], &tmp, 4);
-
-            tmp = (float)(pid_angle_x.target);
-            memcpy(&ble_txBuffer[4], &tmp, 4);                                            
-        
-            tmp = (float)(wit_data.yaw);
-            memcpy(&ble_txBuffer[8], &tmp, 4);
-
-            tmp = (float)(pid_angle_x.output);
-            memcpy(&ble_txBuffer[12], &tmp, 4);
-
-            //̭¼Ӗ¡β 0x00, 0x00, 0x80, 0x7F
-            ble_txBuffer[tail] = 0x00;
-            ble_txBuffer[tail+1] = 0x00;
-            ble_txBuffer[tail+2] = 0x80;
-            ble_txBuffer[tail+3] = 0x7F;
-
-            BLE_print(ble_txBuffer, tail+4);
-            
-            //tim5_count=0;
-        }
-*/
-

@@ -111,8 +111,6 @@ int main(void)
 	
 	//3.oled
 	oled_Init();
-	oled_showString(0,16,(uint8_t *)"helloworld!",16,1);
-	oled_refresh();
 	
 	//task3动态显示姓名
 	//oled_show_name_rolling_adapted();
@@ -138,10 +136,12 @@ int main(void)
 		else 
 			led_count++;
 		
-
+		//vofa打印频率曲线
+		//vofa_send(freq);
+		
 		//显示
-		oled_showFloat(0,32,100-led_cycle,4,0,16,1);
-
+		oled_showFloat(0,16,freq,2,1,16,1);
+		oled_showString(0,32,uart1_buf,16,1);
 		oled_refresh();
 		
 		//呼吸灯延时
