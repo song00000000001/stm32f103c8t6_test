@@ -138,8 +138,10 @@ int main(void)
 		else 
 			led_count++;
 		
+
 		//显示
 		oled_showFloat(0,32,100-led_cycle,4,0,16,1);
+
 		oled_refresh();
 		
 		//呼吸灯延时

@@ -1,6 +1,8 @@
 #include "breathing_led.h"
 
+
 uint16_t led_cycle=100;
+
 
 void led_init(){
 	//uint16_t freq = 2000;									//频率，有误
@@ -10,7 +12,10 @@ void led_init(){
   HAL_TIM_PWM_Start(&htim4,TIM_CHANNEL_2);				//PA8
 }
 
+
 void led_brightness(uint16_t brightness)//范围应该是1~5
+
+
 {
 	brightness=brightness*1999/led_cycle;
 	if(brightness>1999){
