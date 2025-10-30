@@ -127,7 +127,7 @@ int main(void)
 			//__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
 			pid_angle.now =  (float)counter_num;
 			Motor_run(pid_cal_pos(&pid_angle));
-			vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
+			vofa_send(2,(float)pid_angle.target,(float)pid_angle.now);	
 		}
 		else{
 			Motor_run(0);

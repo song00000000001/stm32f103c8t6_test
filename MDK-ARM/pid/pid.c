@@ -6,7 +6,7 @@
 
 volatile bool ANGLE_PID = false;
 
-pid_pos pid_angle =   {.Kp = 0.5, .Ki = 0, .Kd = 0,
+pid_pos pid_angle =   {.Kp = 0.3, .Ki = 0, .Kd = 0,
                         .integral_max=100,.output_max = 100};
 
 void pid_init()
