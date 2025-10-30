@@ -29,6 +29,7 @@
 #include "oled.h"
 #include "motor.h"
 #include "encoder.h"
+#include "pid.h"
 #include <stdbool.h>
 /* USER CODE END Includes */
 
@@ -109,28 +110,33 @@ int main(void)
 	//1.电机
 	Motor_init();
 	Encoder_Init();
-
+	pid_init();
+	ANGLE_PID=true;
+	
 	//2.串口
 	ble_Init();	
 	
 	//3.oled
 	oled_Init();
 	
-	int16_t counter_num=0;
   while (1)
   {
-		counter_num =  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-		__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
-		
-		//vofa打印频率曲线
-		vofa_send(2,(float)motor_speed_global,(float)counter_num);			
-		Motor_run(motor_speed_global);
+		pid_angle.target=motor_speed_global+10;
+		pid_task();  
+		//vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
 		
 		//oled debug
 		*(uart1_buf+13)='\0';
 		oled_showString(0,0,uart1_buf,16,1);
-		oled_showFloat(0,16,counter_num,4,0,16,1);
-		oled_showFloat(0,32,motor_speed_global,3,4,16,1);
+		
+		oled_showFloat(0,16,pid_angle.target,3,1,16,1);
+		oled_showFloat(7*8,16,pid_angle.now,3,0,16,1);
+	
+		oled_showFloat(0,32,pid_angle.Kp,3,1,16,1);
+		oled_showFloat(7*8,32,pid_angle.output,3,1,16,1);
+		
+
+
 		oled_refresh();
 
 		HAL_Delay(1);
