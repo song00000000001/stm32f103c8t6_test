@@ -27,7 +27,9 @@
 /* USER CODE BEGIN Includes */
 #include "ble.h"
 #include "oled.h"
-#include "breathing_led.h"
+#include "motor.h"
+#include "encoder.h"
+#include "pid.h"
 #include <stdbool.h>
 /* USER CODE END Includes */
 
@@ -96,83 +98,54 @@ int main(void)
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
+  MX_TIM1_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
- 
-  //1.配置呼吸灯
-  led_init();
 
+	//1.电机
+	Motor_init();
+	Encoder_Init();
+	pid_init();
+	
 	//2.串口
 	ble_Init();	
 	
 	//3.oled
 	oled_Init();
 	
-	//task3动态显示姓名
-	oled_showChinese(0, 0, 0);  // 在 GRAM 的 [0..15][0..1] 区域写入数据
-	oled_showChinese(16, 0, 1); // 在 GRAM 的 [16..31][0..1] 区域写入数据
-	oled_showChinese(32, 0, 2); // 在 GRAM 的 [32..47][0..1] 区域写入数据
-	// 刷新一次，显示初始状态
-  oled_refresh();
-		
-	//task1呼吸灯
-	uint8_t led_count=0;
-	bool over_flag=false;
-	
   while (1)
   {
-		//设置亮度
-		led_brightness(led_count);
+		int16_t counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
 		
-		//控制亮度范围
-		if(led_count>led_cycle){
-			over_flag=true;
-		}
-		if(led_count<=0){
-			over_flag=false;
-		}
-		if(over_flag)
-			led_count--;
-		else 
-			led_count++;
-		
-		//vofa打印频率曲线
-		vofa_send(2,freq,(float)led_count);
-		
-		//显示
-		// 1. 定义一个临时缓冲区，用于保存最左侧一列的数据
-		// 因为滚动区域的高度是16像素，跨越2个页，所以缓冲区大小是2
-		uint8_t temp_col_buffer[2]; 
-
-		// 2. 把第0列的数据（跨越2个页）存入临时缓冲区
-		temp_col_buffer[0] = oled_gram[0][0]; // 保存Page 0的数据
-		temp_col_buffer[1] = oled_gram[0][1]; // 保存Page 1的数据 
-
-		// 3. 将后续列的数据（1到47列）依次向左搬移一格
-		// 遍历所有需要移动的列
-		for (uint8_t col = 0; col < 47; col++) 
+		if(ANGLE_PID)
 		{
-				// 遍历滚动区域涉及的所有页 (这里是Page 0和Page 1)
-				for (uint8_t page = 0; page < 2; page++)
-				{
-						oled_gram[col][page] = oled_gram[col + 1][page];
-				}
+			//__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
+			pid_angle.now =  (float)counter_num*angle_pulze_rate;
+			Motor_run(pid_cal_pos(&pid_angle));
+			vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	
 		}
-
-		// 4. 把临时缓冲区的数据（即原始的第0列）填到最后一列（第47列）
-		oled_gram[47][0] = temp_col_buffer[0];
-		oled_gram[47][1] = temp_col_buffer[1];
-				
-		oled_showFloat(0,16,freq,2,1,16,1);
-		*(uart1_buf+13)='\0';
-		oled_showString(0,32,uart1_buf,16,1);
-		oled_refresh();
+		else{
+			Motor_run(0);
+		}  
 		
-		//呼吸灯延时
+		oled_showString(0,0,uart1_buf,16,1);
+		
+		oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);
+		oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
+	
+		oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
+		oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
+		
+		oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
+		oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
+
+		oled_refresh();
+
 		HAL_Delay(1);
     /* USER CODE END WHILE */
 

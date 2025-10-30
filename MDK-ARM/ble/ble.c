@@ -1,11 +1,11 @@
-#include "BLE.h"
+#include "ble.h"
 #include "string.h"
 #include "breathing_led.h"
+#include "pid.h"
 
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
-float freq=1;
 
 void ble_Init(void)
 {
@@ -24,14 +24,15 @@ void ble_print(uint8_t* buf,uint16_t len)
 }
 
 //约定发送字符串格式如下
-//"SL+1000.0000E"
+//"St+1000.0000E"
 //"0123456789012"
-float BLE_Parse_led()
-{
-	uint8_t buf[uart1_buf_size];
+
+void BLE_ParsePID_pos(struct pid_pos* pid)
+{	
+  uint8_t buf[uart1_buf_size];
 	memcpy(buf,uart1_buf,uart1_buf_size);
-  if(buf[0] != 'S' || buf[1] != 'L' || buf[7] != '.' || buf[12] != 'E' ) 
-			return 0;
+  if(buf[0] != 'S' || buf[7] != '.' || buf[12] != 'E' ) 
+			return;
 	
 	float val = 
 							(buf[3] - '0') *1000 +
@@ -48,10 +49,32 @@ float BLE_Parse_led()
 	else if(buf[2] == '-')
 		val = -val;
 	else
-		return 0;
-	
-	return val;
+		return;
+		
+		if(val<-180) 
+			val=-180;
+		if(val>=180) 
+			val=180;
+
+    switch(buf[1])
+    {
+        case 'p':
+            pid->Kp = val;
+            break;
+        case 'i':
+            pid->Ki = val;
+            break;
+        case 'd':
+            pid->Kd = val;
+            break;
+        case 't':
+            pid->target = val;
+            break;
+        default:
+            break;
+    }
 }
+
 
 #include <stdarg.h>
 #include <string.h>
@@ -82,19 +105,15 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
    if ( huart->Instance== USART1)
    {
-        if (uart1_buf[0] == 'S')
+        if(uart1_buf[0] != 'S'  || uart1_buf[7] != '.' || uart1_buf[12] != 'E' ) 
         {
-						//业务逻辑
-						freq=BLE_Parse_led();//输入1~100,数字越大变化越快
-						
-						//限幅
-						if(freq<1) //最低频率,其实可以设0.0001f~100,但是那样算出来的周期就太长了,故不需要如此
-							freq=1;//加小值以防除以0错误
-						if(freq>=100) //最高频率,下面计算时记得改
-							freq=100;
-						led_cycle=(uint16_t) (101- freq);
-						
+					memset(uart1_buf, 0, uart1_buf_size);
         }
+				else{
+					//业务逻辑
+					BLE_ParsePID_pos(&pid_angle);
+					uart1_buf[13]='\0';
+				}
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
 				//memset(uart1_buf, 0, uart1_buf_size);
         //处理完数据后，必须重新开启下一次接收
