@@ -1,5 +1,4 @@
-#include "Encoder.h"
-#include "oled.h"
+#include "encoder.h"
 
 void Encoder_Init()
 {

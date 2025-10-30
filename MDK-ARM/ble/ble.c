@@ -5,7 +5,7 @@
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
-float freq=1;
+float motor_speed_global=0;
 
 void ble_Init(void)
 {
@@ -85,15 +85,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
         if (uart1_buf[0] == 'S')
         {
 						//业务逻辑
-						freq=BLE_Parse_led();//输入1~100,数字越大变化越快
-						
+						motor_speed_global=BLE_Parse_led();//输入-100~100,数字越大变化越快
 						//限幅
-						if(freq<1) //最低频率,其实可以设0.0001f~100,但是那样算出来的周期就太长了,故不需要如此
-							freq=1;//加小值以防除以0错误
-						if(freq>=100) //最高频率,下面计算时记得改
-							freq=100;
-						led_cycle=(uint16_t) (101- freq);
-						
+						if(motor_speed_global<-100) 
+							motor_speed_global=-100;
+						if(motor_speed_global>=100) 
+							motor_speed_global=100;
         }
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
 				//memset(uart1_buf, 0, uart1_buf_size);

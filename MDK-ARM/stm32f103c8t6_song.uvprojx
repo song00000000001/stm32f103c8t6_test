@@ -792,21 +792,6 @@
           </Files>
         </Group>
         <Group>
-          <GroupName>led</GroupName>
-          <Files>
-            <File>
-              <FileName>breathing_led.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>.\breathing_led\breathing_led.c</FilePath>
-            </File>
-            <File>
-              <FileName>breathing_led.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>.\breathing_led\breathing_led.h</FilePath>
-            </File>
-          </Files>
-        </Group>
-        <Group>
           <GroupName>oled</GroupName>
           <Files>
             <File>

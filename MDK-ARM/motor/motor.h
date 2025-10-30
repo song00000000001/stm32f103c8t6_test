@@ -5,18 +5,19 @@
 #include "tim.h"
 
 #define M1_TIM	&htim1
-#define M1_EN_CHAN 	TIM_CHANNEL_1
+#define M1_TIM_CHAN 	TIM_CHANNEL_1
 #define M1_IN1_PORT AIN1_GPIO_Port
 #define M1_IN1_PIN  AIN1_Pin
 #define M1_IN2_PORT AIN2_GPIO_Port
 #define M1_IN2_PIN  AIN2_Pin
 
 #define MOTOR_ARR 1999
+#define motor_deadzone 5
 
 typedef struct Motor
 {
 	TIM_HandleTypeDef* Tim;
-    uint16_t EN_channel;
+    uint16_t TIM_CHAN;
     
 	GPIO_TypeDef *IN1_port;
     uint16_t IN1_pin;
@@ -26,7 +27,7 @@ typedef struct Motor
 	
 }Motor;
 
-extern Motor M_0;
+extern Motor M_1;
 
 void Motor_init();
 

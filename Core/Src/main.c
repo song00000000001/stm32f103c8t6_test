@@ -27,7 +27,8 @@
 /* USER CODE BEGIN Includes */
 #include "ble.h"
 #include "oled.h"
-#include "breathing_led.h"
+#include "motor.h"
+#include "encoder.h"
 #include <stdbool.h>
 /* USER CODE END Includes */
 
@@ -105,10 +106,9 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-	//1.电机pwm,正反转
-	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
-	HAL_GPIO_WritePin(AIN1_GPIO_Port,AIN1_Pin,GPIO_PIN_RESET);
-	HAL_GPIO_WritePin(AIN2_GPIO_Port,AIN2_Pin,GPIO_PIN_SET);
+	//1.电机
+	Motor_init();
+	Encoder_Init();
 
 	//2.串口
 	ble_Init();	
@@ -116,12 +116,21 @@ int main(void)
 	//3.oled
 	oled_Init();
 	
+	int16_t counter_num=0;
   while (1)
   {
+		counter_num =  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
+		__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
 		
 		//vofa打印频率曲线
-		vofa_send(1,(float)freq);			
-		oled_showFloat(0,16,freq,2,1,16,1);
+		vofa_send(2,(float)motor_speed_global,(float)counter_num);			
+		Motor_run(motor_speed_global);
+		
+		//oled debug
+		*(uart1_buf+13)='\0';
+		oled_showString(0,0,uart1_buf,16,1);
+		oled_showFloat(0,16,counter_num,4,0,16,1);
+		oled_showFloat(0,32,motor_speed_global,3,4,16,1);
 		oled_refresh();
 
 		HAL_Delay(1);
