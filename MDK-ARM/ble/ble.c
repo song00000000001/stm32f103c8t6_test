@@ -1,4 +1,4 @@
-#include "BLE.h"
+#include "ble.h"
 #include "string.h"
 #include "breathing_led.h"
 #include "pid.h"
@@ -6,7 +6,6 @@
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
 uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
-float motor_speed_global=0;
 
 void ble_Init(void)
 {
@@ -25,14 +24,15 @@ void ble_print(uint8_t* buf,uint16_t len)
 }
 
 //约定发送字符串格式如下
-//"SL+1000.0000E"
+//"St+1000.0000E"
 //"0123456789012"
-float BLE_Parse_led()
-{
-	uint8_t buf[uart1_buf_size];
+
+void BLE_ParsePID_pos(struct pid_pos* pid)
+{	
+  uint8_t buf[uart1_buf_size];
 	memcpy(buf,uart1_buf,uart1_buf_size);
-  if(buf[0] != 'S' || buf[1] != 'L' || buf[7] != '.' || buf[12] != 'E' ) 
-			return 0;
+  if(buf[0] != 'S' || buf[7] != '.' || buf[12] != 'E' ) 
+			return;
 	
 	float val = 
 							(buf[3] - '0') *1000 +
@@ -49,10 +49,32 @@ float BLE_Parse_led()
 	else if(buf[2] == '-')
 		val = -val;
 	else
-		return 0;
-	
-	return val;
+		return;
+		
+		if(val<-180) 
+			val=-180;
+		if(val>=180) 
+			val=180;
+
+    switch(buf[1])
+    {
+        case 'p':
+            pid->Kp = val;
+            break;
+        case 'i':
+            pid->Ki = val;
+            break;
+        case 'd':
+            pid->Kd = val;
+            break;
+        case 't':
+            pid->target = val;
+            break;
+        default:
+            break;
+    }
 }
+
 
 #include <stdarg.h>
 #include <string.h>
@@ -83,19 +105,13 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
    if ( huart->Instance== USART1)
    {
-        if(uart1_buf[0] != 'S' || uart1_buf[1] != 'L' || uart1_buf[7] != '.' || uart1_buf[12] != 'E' ) 
+        if(uart1_buf[0] != 'S'  || uart1_buf[7] != '.' || uart1_buf[12] != 'E' ) 
         {
 					memset(uart1_buf, 0, uart1_buf_size);
         }
 				else{
 					//业务逻辑
-					motor_speed_global=BLE_Parse_led();//输入-100~100,数字越大变化越快
-					if(motor_speed_global<-180) 
-					motor_speed_global=-180;
-					if(motor_speed_global>=180) 
-					motor_speed_global=180;
-					pid_angle.target=motor_speed_global*733/180.f;
-
+					BLE_ParsePID_pos(&pid_angle);
 					uart1_buf[13]='\0';
 				}
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串

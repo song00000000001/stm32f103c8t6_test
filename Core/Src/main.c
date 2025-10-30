@@ -125,9 +125,9 @@ int main(void)
 		if(ANGLE_PID)
 		{
 			//__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
-			pid_angle.now =  (float)counter_num;
+			pid_angle.now =  (float)counter_num*angle_pulze_rate;
 			Motor_run(pid_cal_pos(&pid_angle));
-			vofa_send(2,(float)pid_angle.target,(float)pid_angle.now);	
+			vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	
 		}
 		else{
 			Motor_run(0);
@@ -135,13 +135,14 @@ int main(void)
 		
 		oled_showString(0,0,uart1_buf,16,1);
 		
-		oled_showFloat(0,16,pid_angle.target,3,1,16,1);
-		oled_showFloat(7*8,16,counter_num,3,0,16,1);
+		oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);
+		oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
 	
-		oled_showFloat(0,32,pid_angle.Kp,3,1,16,1);
-		oled_showFloat(7*8,32,pid_angle.output,3,1,16,1);
+		oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
+		oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
 		
-
+		oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
+		oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
 
 		oled_refresh();
 
