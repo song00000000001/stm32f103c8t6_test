@@ -105,6 +105,11 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
+	//1.电机pwm,正反转
+	HAL_TIM_PWM_Start(&htim1,TIM_CHANNEL_1);				//PA8
+	HAL_GPIO_WritePin(AIN1_GPIO_Port,AIN1_Pin,GPIO_PIN_RESET);
+	HAL_GPIO_WritePin(AIN2_GPIO_Port,AIN2_Pin,GPIO_PIN_SET);
+
 	//2.串口
 	ble_Init();	
 	
