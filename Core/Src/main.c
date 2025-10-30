@@ -111,7 +111,6 @@ int main(void)
 	Motor_init();
 	Encoder_Init();
 	pid_init();
-	ANGLE_PID=true;
 	
 	//2.串口
 	ble_Init();	
@@ -125,8 +124,6 @@ int main(void)
 		pid_task();  
 		//vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
 		
-		//oled debug
-		*(uart1_buf+13)='\0';
 		oled_showString(0,0,uart1_buf,16,1);
 		
 		oled_showFloat(0,16,pid_angle.target,3,1,16,1);

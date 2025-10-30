@@ -82,16 +82,19 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
    if ( huart->Instance== USART1)
    {
-        if (uart1_buf[0] == 'S')
+        if(uart1_buf[0] != 'S' || uart1_buf[1] != 'L' || uart1_buf[7] != '.' || uart1_buf[12] != 'E' ) 
         {
-						//业务逻辑
-						motor_speed_global=BLE_Parse_led();//输入-100~100,数字越大变化越快
-						//限幅
-						if(motor_speed_global<-100) 
-							motor_speed_global=-100;
-						if(motor_speed_global>=100) 
-							motor_speed_global=100;
+					memset(uart1_buf, 0, uart1_buf_size);
         }
+				else{
+					//业务逻辑
+					motor_speed_global=BLE_Parse_led();//输入-100~100,数字越大变化越快
+					if(motor_speed_global<-100) 
+					motor_speed_global=-100;
+					if(motor_speed_global>=100) 
+					motor_speed_global=100;
+					uart1_buf[13]='\0';
+				}
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
 				//memset(uart1_buf, 0, uart1_buf_size);
         //处理完数据后，必须重新开启下一次接收
