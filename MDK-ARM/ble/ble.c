@@ -1,6 +1,7 @@
 #include "BLE.h"
 #include "string.h"
 #include "breathing_led.h"
+#include "pid.h"
 
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
@@ -89,10 +90,12 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 				else{
 					//业务逻辑
 					motor_speed_global=BLE_Parse_led();//输入-100~100,数字越大变化越快
-					if(motor_speed_global<-100) 
-					motor_speed_global=-100;
-					if(motor_speed_global>=100) 
-					motor_speed_global=100;
+					if(motor_speed_global<-180) 
+					motor_speed_global=-180;
+					if(motor_speed_global>=180) 
+					motor_speed_global=180;
+					pid_angle.target=motor_speed_global*733/180.f;
+
 					uart1_buf[13]='\0';
 				}
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串

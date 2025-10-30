@@ -6,7 +6,7 @@
 
 volatile bool ANGLE_PID = false;
 
-pid_pos pid_angle =   {.Kp = 1, .Ki = 0, .Kd = 0,
+pid_pos pid_angle =   {.Kp = 0.5, .Ki = 0, .Kd = 0,
                         .integral_max=100,.output_max = 100};
 
 void pid_init()
@@ -37,18 +37,8 @@ float pid_cal_pos(pid_pos *pid)
 
 void pid_task()
 {
-		pid_angle.now =  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-		__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
-
-		if(ANGLE_PID)
-		{
-			Motor_run(pid_cal_pos(&pid_angle));
-			vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
-		}
-		else{
-			Motor_run(0);
-		}
 		
+
 }
 
 

@@ -120,14 +120,23 @@ int main(void)
 	
   while (1)
   {
-		pid_angle.target=motor_speed_global+10;
-		pid_task();  
-		//vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
+		int16_t counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
+		
+		if(ANGLE_PID)
+		{
+			//__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
+			pid_angle.now =  (float)counter_num;
+			Motor_run(pid_cal_pos(&pid_angle));
+			vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
+		}
+		else{
+			Motor_run(0);
+		}  
 		
 		oled_showString(0,0,uart1_buf,16,1);
 		
 		oled_showFloat(0,16,pid_angle.target,3,1,16,1);
-		oled_showFloat(7*8,16,pid_angle.now,3,0,16,1);
+		oled_showFloat(7*8,16,counter_num,3,0,16,1);
 	
 		oled_showFloat(0,32,pid_angle.Kp,3,1,16,1);
 		oled_showFloat(7*8,32,pid_angle.output,3,1,16,1);
