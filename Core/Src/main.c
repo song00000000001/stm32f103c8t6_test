@@ -131,10 +131,7 @@ int main(void)
 		// 任务1: 每1ms触发一次编码器读取 (1kHz)	
 		//执行时间4us
 		if(task_flags.request_encorder_read){
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-			counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
 			task_flags.request_encorder_read=false;
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
 		}
 		
 		// 任务2: 每2ms运行一次PID计算 (500Hz)
@@ -142,6 +139,7 @@ int main(void)
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 			if(ANGLE_PID)
 			{
+				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
 				pid_angle.now =  (float)counter_num;
 				Motor_run(pid_cal_pos(&pid_angle));
 				//以上2条耗时17.2us
