@@ -127,12 +127,7 @@ int main(void)
   while (1)
   {
 		// 任务1: 每1ms触发一次编码器读取 (1kHz)	
-		//执行时间459ns
-		/*
-		执行频率严重失真,每100ms出现17个左右脉冲,每个脉冲宽度都是459ns左右没什么问题。
-		但是每个脉冲之间的间距从600us到1.94ms不等,
-		而且脉冲连续出现在100ms开头,即脉冲串只分布在0~20ms范围内，20ms~100ms范围无分布
-		*/
+		//执行时间4us
 		if(task_flags.request_encorder_read){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
 			counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
@@ -141,20 +136,15 @@ int main(void)
 		}
 		
 		// 任务2: 每2ms运行一次PID计算 (500Hz)
-		//执行时间1.42ms
-		/*
-		执行频率严重失真,和任务1如出一辙：
-		每100ms出现9或10个脉冲,每个脉冲宽度都是459ns左右没什么问题。
-		每个脉冲之间的间距从2ms到3.04ms不等,比任务1要好一点，只有第一个脉冲和第二个脉冲是3.04ms间隔，后面的都是2ms左右。
-		脉冲连续出现在100ms开头,即脉冲串只分布在0~20ms范围内，20ms~100ms范围无分布
-		*/
 		if(task_flags.run_pid_loop){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 			if(ANGLE_PID)
 			{
 				pid_angle.now =  (float)counter_num*angle_pulze_rate;
 				Motor_run(pid_cal_pos(&pid_angle));
-				//vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	
+				//以上2条耗时17.2us
+				
+				//vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时1.399ms
 			}
 			else{
 				Motor_run(0);
@@ -164,24 +154,22 @@ int main(void)
 		}
 		
 		// 任务3: 每100ms更新一次OLED (10Hz)
-		//执行时间79.54ms,
-		/*
-		执行频率稳定10hz
-		*/
 		if(task_flags.update_oled){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
-			oled_showString(0,0,uart1_buf,16,1);
 			
-			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);
-			oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
+			//oled_showString(0,0,uart1_buf,16,1);
+			
+			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
+			//oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
 		
-			oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
-			oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
+			//oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
+			//oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
 			
-			oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
-			oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
-
-			oled_refresh();
+			//oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
+			//oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
+			//以上7条耗时1.498ms
+			
+			//oled_refresh();//耗时78.02ms
 			task_flags.update_oled=false;
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
 		}
