@@ -9,18 +9,22 @@ uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
 
 void ble_Init(void)
 {
-	HAL_UART_Transmit(ble_uart, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1, 100); //串口发送测试字符串
-	if (HAL_UART_Receive_IT(ble_uart, uart1_buf, uart1_buf_size) != HAL_OK)//手动打开第一次串口接收,并**同时**检查状态。第二次会返回busy。
+	
+	//HAL_UART_Transmit(ble_uart, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1, 100); //串口发送测试字符串
+	HAL_UART_Transmit_DMA(ble_uart, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1); //串口发送测试字符串
+	if (HAL_UART_Receive_DMA(ble_uart, uart1_buf, uart1_buf_size) != HAL_OK)//手动打开第一次串口接收,并**同时**检查状态。第二次会返回busy。
   {
     // 错误处理
-		HAL_UART_Transmit(ble_uart,(uint8_t *) "uart1_error\n",12, 100); 
+		HAL_UART_Receive_DMA(ble_uart,(uint8_t *) "uart1_error\n",12); 
+		//HAL_UART_Transmit(ble_uart,(uint8_t *) "uart1_error\n",12, 100); 
     Error_Handler();
   }
 }
 
 void ble_print(uint8_t* buf,uint16_t len)
 {
-	HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);
+	//HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);
+	HAL_UART_Transmit_DMA(ble_uart,(uint8_t *) buf, len);
 }
 
 //约定发送字符串格式如下

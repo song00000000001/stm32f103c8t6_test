@@ -145,8 +145,7 @@ int main(void)
 				pid_angle.now =  (float)counter_num*angle_pulze_rate;
 				Motor_run(pid_cal_pos(&pid_angle));
 				//以上2条耗时17.2us
-				
-				//vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时1.399ms
+				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
 			}
 			else{
 				Motor_run(0);
@@ -159,16 +158,12 @@ int main(void)
 		if(task_flags.update_oled){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
 			oled_showString(0,0,uart1_buf,16,1);
-	
-			//oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
-			//oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
-		
-			//oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
-			//oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
-			
+			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
+			oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
+			oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
+			oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
 			oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
 			oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
-			//目前3条耗时470us
 			//以上7条耗时1.498ms
 			task_flags.update_oled=false;
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
@@ -176,7 +171,7 @@ int main(void)
 		
 		// 任务4: 每200ms更新一次OLED (5Hz)
 		if(task_flags.refresh_oled){
-			oled_refresh();//耗时736.1us
+			//oled_refresh();//耗时736.1us
 			task_flags.refresh_oled=false;
 		}
 		
