@@ -30,6 +30,8 @@
 #include "motor.h"
 #include "encoder.h"
 #include "pid.h"
+#include "tim_self.h"
+
 #include <stdbool.h>
 /* USER CODE END Includes */
 
@@ -100,6 +102,7 @@ int main(void)
   MX_TIM4_Init();
   MX_TIM1_Init();
   MX_TIM2_Init();
+  MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -117,6 +120,9 @@ int main(void)
 	
 	//3.oled
 	oled_Init();
+	
+	//4.任务计时器
+	tim3_init();
 	
   while (1)
   {

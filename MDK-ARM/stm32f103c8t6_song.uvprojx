@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble;.\motor;.\pid</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble;./motor;./pid;.\tim</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -848,6 +848,21 @@
               <FileName>pid.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\pid\pid.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>tim</GroupName>
+          <Files>
+            <File>
+              <FileName>tim_self.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\tim\tim_self.c</FilePath>
+            </File>
+            <File>
+              <FileName>tim_self.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\tim\tim_self.h</FilePath>
             </File>
           </Files>
         </Group>
