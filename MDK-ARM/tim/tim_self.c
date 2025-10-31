@@ -4,14 +4,17 @@ task_flag_str task_flags={
 	.request_encorder_read=false,
 	.run_pid_loop=false,
 	.update_oled=false,
-	.refresh_oled=false
+	.refresh_oled=false,
+	.	change_target=false
 };
 
 volatile uint8_t pid_counter,oled_counter;
+volatile uint16_t target_counter;
 
 void tim3_init(){
 	pid_counter=0;
 	oled_counter=0;
+	target_counter=0;
 	HAL_TIM_Base_Start_IT(&htim3);
 }
 
@@ -42,8 +45,16 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 			task_flags.refresh_oled = true;
 			oled_counter = 0;
 		}
+		//以上语句执行时间3.9us
 		
-		//执行时间3.9us
+		// 任务5: 每1s改变一次target
+		target_counter++;
+		if(target_counter >= 1000){
+			task_flags.change_target= true;
+			target_counter=0;
+		}
+		
+
 	}
 
 }

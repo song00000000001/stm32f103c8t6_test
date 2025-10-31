@@ -142,7 +142,7 @@ int main(void)
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 			if(ANGLE_PID)
 			{
-				pid_angle.now =  (float)counter_num*angle_pulze_rate;
+				pid_angle.now =  (float)counter_num;
 				Motor_run(pid_cal_pos(&pid_angle));
 				//以上2条耗时17.2us
 				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
@@ -175,6 +175,11 @@ int main(void)
 			task_flags.refresh_oled=false;
 		}
 		
+		//任务5:每1秒变一次target
+		if(task_flags.change_target){
+			pid_angle.target=-pid_angle.target;
+			task_flags.change_target=false;
+		}
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

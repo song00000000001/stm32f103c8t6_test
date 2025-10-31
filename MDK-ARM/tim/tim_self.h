@@ -10,12 +10,10 @@ typedef struct task_flag_str{
 	bool run_pid_loop;
 	bool update_oled;
 	bool refresh_oled;
-	
+	bool change_target;
 }task_flag_str;
 
 extern task_flag_str task_flags;
-extern volatile uint8_t pid_counter,oled_counter;
-
 
 void tim3_init();
 #endif

@@ -4,7 +4,6 @@
 #include "main.h"
 //#include "tim.h"
 #include <stdbool.h>
-#define angle_pulze_rate 180.f/733.f
 
 typedef struct pid_pos
 {
