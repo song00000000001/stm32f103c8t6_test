@@ -115,7 +115,7 @@ int main(void)
 	//1.电机
 	Motor_init();
 	Encoder_Init();
-	pid_init();
+	pid_init();//注释掉可通过调整target测量电机死区
 	
 	//2.串口
 	ble_Init();	
@@ -140,13 +140,16 @@ int main(void)
 			if(ANGLE_PID)
 			{
 				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-				pid_angle.now =  (float)counter_num;
+				pid_angle.now =  (float)counter_num/76;
 				Motor_run(pid_cal_pos(&pid_angle));
 				//以上2条耗时17.2us
 				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
 			}
 			else{
-				Motor_run(0);
+				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
+				pid_angle.now =  (float)counter_num/76;
+				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
+				Motor_run(pid_angle.target);
 			}  
 			task_flags.run_pid_loop=false;
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
@@ -154,7 +157,7 @@ int main(void)
 		
 		// 任务3: 每200ms更新一次OLED 显存(5Hz)
 		if(task_flags.update_oled){
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
+			/*HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
 			oled_showString(0,0,uart1_buf,16,1);
 			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
 			oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
@@ -163,6 +166,7 @@ int main(void)
 			oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
 			oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
 			//以上7条耗时1.498ms
+			*/
 			task_flags.update_oled=false;
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
 		}
@@ -173,7 +177,7 @@ int main(void)
 			task_flags.refresh_oled=false;
 		}
 		
-		//任务5:每1秒变一次target
+		//任务5:每2秒变一次target
 		if(task_flags.change_target){
 			pid_angle.target=-pid_angle.target;
 			task_flags.change_target=false;

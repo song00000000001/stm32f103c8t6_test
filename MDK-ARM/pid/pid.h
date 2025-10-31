@@ -10,7 +10,8 @@ typedef struct pid_pos
 	float Kp,Ki,Kd;
 
 	float target;
-	volatile float now;
+	float now;
+	float last_now;
 
 	float integral;
 	float integral_max;

@@ -47,9 +47,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 		}
 		//以上语句执行时间3.9us
 		
-		// 任务5: 每1s改变一次target
+		// 任务5: 每2s改变一次target
 		target_counter++;
-		if(target_counter >= 1000){
+		if(target_counter >= 2000){
 			task_flags.change_target= true;
 			target_counter=0;
 		}
