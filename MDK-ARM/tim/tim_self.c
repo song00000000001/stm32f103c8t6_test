@@ -25,14 +25,14 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 	{
 
 		// 任务1: 每1ms触发一次编码器读取 (1kHz)
-		task_flags.request_encorder_read = true;
+		//task_flags.request_encorder_read = true;
 		
-		// 任务2: 每2ms运行一次PID计算 (500Hz)
-		pid_counter++;
-		if (pid_counter >= 2) {
+		// 任务2: 每1ms运行一次PID计算 (500Hz)
+	//	pid_counter++;
+	//	if (pid_counter >= 2) {
 			task_flags.run_pid_loop = true;
-			pid_counter = 0;
-		}
+	//		pid_counter = 0;
+	//	}
 
 		// 任务3: 每200ms更新一次OLED显存 (5Hz),任务3和4分时错开运行,防止集中。
 		oled_counter++;

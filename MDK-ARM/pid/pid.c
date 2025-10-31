@@ -2,7 +2,7 @@
 #include "encoder.h"
 #include "ble.h"
 #include "motor.h"
-#define pid_deadzone 6
+#define pid_deadzone 7
 //#include "string.h"
 
 volatile bool ANGLE_PID = false;
