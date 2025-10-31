@@ -1,7 +1,7 @@
 #include "tim_self.h"
 
 task_flag_str task_flags={
-	.request_gyro_read=false,
+	.request_encorder_read=false,
 	.run_pid_loop=false,
 	.update_oled=false
 };
@@ -14,36 +14,46 @@ void tim3_init(){
 	HAL_TIM_Base_Start_IT(&htim3);
 }
 
-// 伪代码: 1kHz Timer ISR
-void TIM3_IRQHandler_self(void) {
-		// 任务1: 每1ms触发一次陀螺仪读取 (1kHz)
-		task_flags.request_gyro_read = true;
 
-		// 任务2: 每2ms运行一次PID计算 (500Hz)
-		pid_counter++;
-		if (pid_counter >= 2) {
-				task_flags.run_pid_loop = true;
-				pid_counter = 0;
-		}
 
-		// 任务3: 每100ms更新一次OLED (10Hz)
-		oled_counter++;
-		if (oled_counter >= 100) {
-				task_flags.update_oled = true;
-				oled_counter = 0;
-		}
-		// ... 清除中断标志位 ...
-		
-}
 #if 1
 /* USER CODE BEGIN 1 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm32f1xx_hal_tim.c 中定义为弱函数(__weak)，由用户再定义
 {
-	  if(htim == &htim3)
-	 {
-	   TIM3_IRQHandler_self(); 
-		 //HAL_GPIO_TogglePin(GPIOE,GPIO_PIN_5);
-	 }
+	// 伪代码: 1kHz Timer ISR
+	if(htim == &htim3)
+	{
+
+		// 任务1: 每1ms触发一次编码器读取 (1kHz)
+		//执行时间348ns
+		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_15);
+		task_flags.request_encorder_read = true;
+		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_15);
+		
+		// 任务2: 每2ms运行一次PID计算 (500Hz)
+		//执行时间348ns
+		pid_counter++;
+		if (pid_counter >= 2) {
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_14);
+			task_flags.run_pid_loop = true;
+			pid_counter = 0;
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_14);
+		}
+
+		// 任务3: 每100ms更新一次OLED (10Hz)
+		//执行时间390ns
+		oled_counter++;
+		if (oled_counter >= 100) {
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_13);
+			task_flags.update_oled = true;
+			oled_counter = 0;
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_13);
+		}
+		
+		// ... 清除中断标志位 ...
+		
+	}
+
 }
 /* USER CODE END 1 */
 #else
