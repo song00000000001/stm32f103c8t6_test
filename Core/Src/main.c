@@ -104,13 +104,32 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 	oled_Init();
-	HAL_TIM_Encoder_Start(&htim2, TIM_CHANNEL_1|TIM_CHANNEL_2);
-	int16_t counter=0;
+	int32_t counter=0;
+/*
+uint32_t IC1_value = 0; // 用于存储通道1的计数值
+uint32_t IC2_value = 0; // 用于存储通道2的计数值
+// 初始化并启动编码器 DMA
+HAL_StatusTypeDef status = HAL_TIM_Encoder_Start_DMA(
+   &htim2, // 定时器句柄
+   TIM_CHANNEL_ALL, // 启用所有通道 (TIM_CHANNEL_1 和 TIM_CHANNEL_2)
+   &IC1_value, // 通道1目标缓冲区地址
+   &IC2_value, // 通道2目标缓冲区地址
+   1 // 数据传输长度
+);
+*/
+/*
+if (status == HAL_OK) {
+   printf("DMA 启动成功！\n");
+} else {
 
+   printf("DMA 启动失败！\n");
+}*/
+	HAL_TIM_Encoder_Start(&htim2,TIM_CHANNEL_1|TIM_CHANNEL_2);
   while (1)
   {
 		 counter=  (int16_t)__HAL_TIM_GET_COUNTER(&htim2);
 		oled_showFloat(0,0,counter,6,0,16,1);
+
 		oled_refresh();
     /* USER CODE END WHILE */
 
