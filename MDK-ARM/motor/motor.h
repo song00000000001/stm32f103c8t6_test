@@ -11,7 +11,7 @@
 #define M1_IN2_PORT AIN2_GPIO_Port
 #define M1_IN2_PIN  AIN2_Pin
 
-#define MOTOR_ARR 1999
+#define MOTOR_ARR 3599
 #define motor_deadzone 0
 
 typedef struct Motor

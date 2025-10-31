@@ -40,7 +40,7 @@ void Motor_run(float speed)
 		HAL_GPIO_WritePin(motor->IN2_port, motor->IN2_pin, GPIO_PIN_RESET);
 	}
 	
-	int16_t actual_speed = (int16_t)(speed * MOTOR_ARR * 0.01);
+	int16_t actual_speed = (int16_t)(speed * MOTOR_ARR * 0.01f);
 	__HAL_TIM_SetCompare(motor->Tim, motor->TIM_CHAN, actual_speed); 
 
 }
