@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "i2c.h"
 #include "tim.h"
 #include "usart.h"
@@ -97,6 +98,7 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
@@ -153,25 +155,29 @@ int main(void)
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 		}
 		
-		// 任务3: 每100ms更新一次OLED (10Hz)
+		// 任务3: 每200ms更新一次OLED 显存(5Hz)
 		if(task_flags.update_oled){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
-			
-			//oled_showString(0,0,uart1_buf,16,1);
-			
-			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
+			oled_showString(0,0,uart1_buf,16,1);
+	
+			//oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
 			//oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
 		
 			//oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
 			//oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
 			
-			//oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
-			//oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
+			oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
+			oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
+			//目前3条耗时470us
 			//以上7条耗时1.498ms
-			
-			//oled_refresh();//耗时78.02ms
 			task_flags.update_oled=false;
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
+		}
+		
+		// 任务4: 每200ms更新一次OLED (5Hz)
+		if(task_flags.refresh_oled){
+			oled_refresh();//耗时736.1us
+			task_flags.refresh_oled=false;
 		}
 		
     /* USER CODE END WHILE */

@@ -3,7 +3,8 @@
 task_flag_str task_flags={
 	.request_encorder_read=false,
 	.run_pid_loop=false,
-	.update_oled=false
+	.update_oled=false,
+	.refresh_oled=false
 };
 
 volatile uint8_t pid_counter,oled_counter;
@@ -14,64 +15,41 @@ void tim3_init(){
 	HAL_TIM_Base_Start_IT(&htim3);
 }
 
-
-
-#if 1
-/* USER CODE BEGIN 1 */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm32f1xx_hal_tim.c 中定义为弱函数(__weak)，由用户再定义
 {
-	// 伪代码: 1kHz Timer ISR
+	//1kHz Timer ISR
 	if(htim == &htim3)
 	{
 
 		// 任务1: 每1ms触发一次编码器读取 (1kHz)
-		//执行时间348ns
-		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_15);
 		task_flags.request_encorder_read = true;
-		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_15);
 		
 		// 任务2: 每2ms运行一次PID计算 (500Hz)
-		//执行时间348ns
 		pid_counter++;
 		if (pid_counter >= 2) {
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_14);
 			task_flags.run_pid_loop = true;
 			pid_counter = 0;
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_14);
 		}
 
-		// 任务3: 每100ms更新一次OLED (10Hz)
-		//执行时间390ns
+		// 任务3: 每200ms更新一次OLED显存 (5Hz),任务3和4分时错开运行,防止集中。
 		oled_counter++;
-		if (oled_counter >= 100) {
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_13);
+		if (oled_counter == 100) {
 			task_flags.update_oled = true;
-			oled_counter = 0;
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_13);
 		}
 		
-		// ... 清除中断标志位 ...
+		// 任务4: 每200ms更新一次OLED显示 (5Hz)
+		if (oled_counter >= 200) {
+			task_flags.refresh_oled = true;
+			oled_counter = 0;
+		}
 		
+		//执行时间3.9us
 	}
 
 }
-/* USER CODE END 1 */
-#else
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-	if(1)//htim == (PID_TIM))
-	{
 
-		pid_angle.now =  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-		__HAL_TIM_SET_COUNTER(EN1_TIM, 0);	  
-
-		if(ANGLE_PID)
-		{
-			Motor_run(pid_cal_pos(&pid_angle));
-		}
-		else{
-			Motor_run(0);
-		}
+/*
+	
 #	if 1
 			vofa_send(2,(float)pid_angle.output,(float)pid_angle.now);	
 #else
@@ -89,7 +67,5 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 	}
 }
 
-
-
-#endif
+*/
 

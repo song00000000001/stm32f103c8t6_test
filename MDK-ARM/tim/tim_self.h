@@ -9,6 +9,8 @@ typedef struct task_flag_str{
 	bool request_encorder_read;
 	bool run_pid_loop;
 	bool update_oled;
+	bool refresh_oled;
+	
 }task_flag_str;
 
 extern task_flag_str task_flags;
