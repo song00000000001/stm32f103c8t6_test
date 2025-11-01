@@ -22,12 +22,12 @@ void Motor_run(float speed)
 	else if(speed<-100)
 		speed=-100;
 	
-	if(speed > motor_deadzone)
+	if(speed > 0)
 	{
 		HAL_GPIO_WritePin(motor->IN1_port, motor->IN1_pin, GPIO_PIN_SET);
 		HAL_GPIO_WritePin(motor->IN2_port, motor->IN2_pin, GPIO_PIN_RESET);
 	}
-	else if(speed < -motor_deadzone)
+	else if(speed < 0)
 	{
 		speed = -speed;
 		HAL_GPIO_WritePin(motor->IN1_port, motor->IN1_pin, GPIO_PIN_RESET);
