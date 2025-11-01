@@ -140,14 +140,14 @@ int main(void)
 			if(ANGLE_PID)
 			{
 				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-				pid_angle.now =  (float)counter_num/76;
+				pid_angle.now =  (float)counter_num*360/28000.0f;//500ppr*2倍频*28减速比
 				Motor_run(pid_cal_pos(&pid_angle));
 				//以上2条耗时17.2us
-				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
+				vofa_send(4,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target),(float)pid_angle.output);	//耗时8.9us
 			}
 			else{
 				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-				pid_angle.now =  (float)counter_num/76;
+				pid_angle.now =  (float)counter_num*360/28000.0f;
 				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
 				Motor_run(pid_angle.target);
 			}  
