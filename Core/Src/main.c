@@ -134,7 +134,7 @@ int main(void)
 			task_flags.request_encorder_read=false;
 		}
 		
-		// 任务2: 每1ms运行一次PID计算 (500Hz)
+		// 任务2: 每1ms运行一次PID计算 (1kHz)
 		if(task_flags.run_pid_loop){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 			if(ANGLE_PID)
