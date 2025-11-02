@@ -179,7 +179,7 @@ int main(void)
 		
 		//任务5:每2秒变一次target
 		if(task_flags.change_target){
-			pid_angle.target=-pid_angle.target;
+			//pid_angle.target=-pid_angle.target;
 			task_flags.change_target=false;
 		}
     /* USER CODE END WHILE */
