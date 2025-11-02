@@ -9,8 +9,8 @@
 
 volatile bool ANGLE_PID = false;
 
-pid_pos pid_angle =   {.Kp = 0.56, .Ki = 0.00, .Kd = 20.0,
-                        .integral_max=1000,.output_max = 100,.target=30};
+pid_pos pid_angle =   {.Kp = 0.56, .Ki = 0.002, .Kd = 20.0,
+                        .integral_max=50000,.output_max = 100,.target=30};
 
 void pid_init()
 {
@@ -19,18 +19,26 @@ void pid_init()
 }
 
 
-
 float pid_cal_pos(pid_pos *pid)
 {
     float error = pid->target - pid->now; 
-#if 0	
+#if 0
 		pid->integral += error;
 #else
-		//积分分离
-		if(fabs(error) < 5.0) // 当误差小于5度时，才启动积分来消除静差
-		{
-				pid->integral += error;
-		}
+	// 方案B：带死区的积分分离 (防止在0点附近抖动时积分乱跳)
+	if(fabs(error) < 10.0) // 阈值依然是5.0
+	{
+			if(fabs(error) >= 0.2) // 在小误差区内部，再加一个积分死区
+			{
+					pid->integral += error;
+			}
+			else
+				pid->integral = 0;
+	}
+	else
+	{
+			pid->integral = 0;//积分清零,防止饱和后意外无法归零导致陷阱点出现
+	}
 #endif
 
     //积分限幅
@@ -56,7 +64,7 @@ float pid_cal_pos(pid_pos *pid)
     if (pid->output < -pid->output_max) pid->output = -pid->output_max;
 	
 		//死区补偿
-		float dead_zone=5.4;
+	float dead_zone=5.4;
 		if (pid->output > -dead_zone&&pid->output <0 &&fabs(error)>=0.2) 
 			pid->output -=dead_zone;
     if (pid->output > 0&&pid->output <dead_zone &&fabs(error)>=0.2) 
