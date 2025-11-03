@@ -112,7 +112,7 @@ void pid_speed_task()
 #if pid_debug_pos_inc	
 		vofa_send(4,(float)pid_speed.target,(float)pid_speed.now,(float)global_encorder,(float)pid_speed.output);
 #else
-	vofa_send(4,(float)pid_angle.target ,(float)pid_angle.now ,(float)(pid_angle.now - pid_angle.target) ,(float)pid_angle.output);
+		vofa_send(4,(float)pid_angle.target ,(float)pid_angle.now ,(float)(pid_angle.now - pid_angle.target) ,(float)pid_angle.output);
 #endif	
 }
 

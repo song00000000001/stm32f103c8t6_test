@@ -26,9 +26,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 		// 任务: 每1ms运行一次速度环PID计算 1kHz
 		task_flags.run_pid_inc_loop = true;
 		
-		// 任务: 每100ms运行一次角度环PID计算 100Hz
+		// 任务: 每10ms运行一次角度环PID计算 100Hz
 		pid_counter++;
-		if (pid_counter >= 100) {
+		if (pid_counter >= 10) {
 			task_flags.run_pid_pos_loop = true;
 			pid_counter = 0;
 		}

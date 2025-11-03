@@ -28,11 +28,14 @@ void ble_print(uint8_t* buf,uint16_t len)
 
 void BLE_ParsePID_pos()
 {	
-#if pid_debug_pos_inc
+/*#if pid_debug_pos_inc
 	pid_inc *pid_t=&pid_speed;
 	#else
 	pid_pos *pid_t=&pid_angle;
-#endif
+#endif*/
+	//上面的代码切换逻辑并没有生效,可能是被优化掉了(两个变量结构不一致感觉确实要出问题)
+	pid_pos *pid_t=&pid_angle;
+	
   uint8_t buf[uart1_buf_size];
 	memcpy(buf,uart1_buf,uart1_buf_size);
 	

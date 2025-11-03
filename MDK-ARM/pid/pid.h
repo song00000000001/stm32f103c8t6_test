@@ -4,7 +4,7 @@
 #include "main.h"
 //#include "tim.h"
 #include <stdbool.h>
-#define pid_debug_pos_inc 1
+#define pid_debug_pos_inc 0
 
 typedef struct pid_pos
 {
