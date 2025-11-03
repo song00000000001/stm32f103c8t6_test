@@ -54,7 +54,14 @@ float pid_cal_pos(pid_pos *pid)
     if (pid->output > pid->output_max) pid->output = pid->output_max;
     if (pid->output < -pid->output_max) pid->output = -pid->output_max;
 	
-		if (fabs(error)<0.1) pid->output = 0;
+		//死区补偿
+		float dead_zone=0.4;
+		if (pid->output > -dead_zone&&pid->output <0) 
+			pid->output -=dead_zone;
+		if (pid->output > 0&&pid->output <dead_zone) 
+			pid->output += dead_zone;
+		
+		if (fabs(error)<0.15) pid->output = 0;
 		
     return pid->output;
 }
@@ -91,7 +98,7 @@ float pid_cal_inc(pid_inc *pid)
 		if (pid->output > 0&&pid->output <dead_zone) 
 			pid->output += dead_zone;
 #endif	
-		if(fabs(pid_angle.now-pid_angle.target)<=0.10){
+		if(fabs(pid_angle.now-pid_angle.target)<=0.15){
 			pid->output=0;
 		}
 		
