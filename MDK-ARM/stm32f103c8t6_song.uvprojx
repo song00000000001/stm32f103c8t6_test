@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble;./motor;./pid;./tim</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble;./motor;./pid;./tim;.\filter</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -919,6 +919,21 @@
               <FileName>tim_self.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\tim\tim_self.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>filter</GroupName>
+          <Files>
+            <File>
+              <FileName>filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\filter\filter.c</FilePath>
+            </File>
+            <File>
+              <FileName>filter.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\filter\filter.h</FilePath>
             </File>
           </Files>
         </Group>

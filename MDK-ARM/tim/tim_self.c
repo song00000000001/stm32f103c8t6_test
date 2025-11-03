@@ -1,10 +1,9 @@
 #include "tim_self.h"
 
 task_flag_str task_flags={
-	.request_encorder_read=false,
-	.run_pid_loop=false,
+	.run_pid_inc_loop=false,
+	.run_pid_pos_loop=false,
 	.update_oled=false,
-	.refresh_oled=false,
 	.	change_target=false
 };
 
@@ -24,30 +23,23 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 	if(htim == &htim3)
 	{
 
-		// 任务1: 每1ms触发一次编码器读取 (1kHz)
-		//task_flags.request_encorder_read = true;
+		// 任务: 每1ms运行一次速度环PID计算 1kHz
+		task_flags.run_pid_inc_loop = true;
 		
-		// 任务2: 每1ms运行一次PID计算 (500Hz)
-	//	pid_counter++;
-	//	if (pid_counter >= 2) {
-			task_flags.run_pid_loop = true;
-	//		pid_counter = 0;
-	//	}
+		// 任务: 每10ms运行一次角度环PID计算 100Hz
+		pid_counter++;
+		if (pid_counter >= 10) {
+			task_flags.run_pid_pos_loop = true;
+			pid_counter = 0;
+		}
 
-		// 任务3: 每200ms更新一次OLED显存 (5Hz),任务3和4分时错开运行,防止集中。
+		// 任务: 每200ms更新一次OLED显存 (5Hz)
 		oled_counter++;
-		if (oled_counter == 100) {
+		if (oled_counter == 200) {
 			task_flags.update_oled = true;
 		}
 		
-		// 任务4: 每200ms更新一次OLED显示 (5Hz)
-		if (oled_counter >= 200) {
-			task_flags.refresh_oled = true;
-			oled_counter = 0;
-		}
-		//以上语句执行时间3.9us
-		
-		// 任务5: 每2s改变一次target
+		// 任务: 每2s改变一次target
 		target_counter++;
 		if(target_counter >= 2000){
 			task_flags.change_target= true;

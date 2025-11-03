@@ -6,10 +6,9 @@
 #include <stdbool.h>
 
 typedef struct task_flag_str{
-	bool request_encorder_read;
-	bool run_pid_loop;
+	bool	run_pid_inc_loop;
+	bool run_pid_pos_loop;
 	bool update_oled;
-	bool refresh_oled;
 	bool change_target;
 }task_flag_str;
 
