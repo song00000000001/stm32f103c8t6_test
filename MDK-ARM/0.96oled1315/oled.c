@@ -70,8 +70,8 @@ void oled_write_byte(uint8_t dat,uint8_t mode)
     uint8_t buffer[2];
     buffer[0] = mode ? 0x40 : 0x00; // 控制字节
     buffer[1] = dat;                // 数据/命令字节
-    //HAL_I2C_Master_Transmit(&oled_i2c, oled_I2C_ADDR, buffer, 2, HAL_MAX_DELAY);
-		HAL_I2C_Master_Transmit_DMA(&oled_i2c, oled_I2C_ADDR, buffer, 2);
+    HAL_I2C_Master_Transmit(&oled_i2c, oled_I2C_ADDR, buffer, 2, HAL_MAX_DELAY);
+		//HAL_I2C_Master_Transmit_DMA(&oled_i2c, oled_I2C_ADDR, buffer, 2);
 #elif  oled_INTERFACE == 3  //模拟spi
     uint8_t i;			  
     if(mode)
