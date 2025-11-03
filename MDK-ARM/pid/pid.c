@@ -7,7 +7,7 @@
 
 //#include "string.h"
 
-pid_pos pid_angle =   {.Kp = 0, .Ki = 0, .Kd = 0,.integral_max=0,
+pid_pos pid_angle =   {.Kp = 0.13, .Ki = 0, .Kd = 0.4,.integral_max=34000,
 .output_max = 34,.target=0,.now=0,.last_now=0,.integral=0,.output=0,.last_error=0};//output_max要根据实测速度重新设置,不加低通174,加了就34
 
 pid_inc pid_speed =   {.Kp = 0.6, .Ki = 0.02, .Kd = 0,
@@ -20,11 +20,11 @@ float pid_cal_pos(pid_pos *pid)
 {
     float error = pid->target - pid->now; 
 	
-#if 0
+#if 1
 	// 带死区的积分分离
-	if(fabs(error) < 10.0)
+	if(fabs(error) < 6.0)
 	{
-			if(fabs(error) >= 0.2) 
+			if(fabs(error) >= 0.1) 
 			{
 					pid->integral += error;
 			}
@@ -35,14 +35,14 @@ float pid_cal_pos(pid_pos *pid)
 	{
 			pid->integral = 0;
 	}
-#endif
-
-    //积分限幅
+	
+	 //积分限幅
 		if (pid->integral > pid->integral_max) {
 				pid->integral = pid->integral_max;
 		} else if (pid->integral < -pid->integral_max) {
 				pid->integral = -pid->integral_max;
 		} 
+#endif
 
     float derivative =  -(pid->now - pid->last_now);
 		pid->last_now=pid->now;
@@ -54,6 +54,7 @@ float pid_cal_pos(pid_pos *pid)
     if (pid->output > pid->output_max) pid->output = pid->output_max;
     if (pid->output < -pid->output_max) pid->output = -pid->output_max;
 	
+		if (fabs(error)<0.1) pid->output = 0;
 		
     return pid->output;
 }
@@ -81,14 +82,18 @@ float pid_cal_inc(pid_inc *pid)
     else if (pid->output < -pid->output_max) {
         pid->output = -pid->output_max;
     }
-		/*
+		
+#if 0	
 		//死区补偿
 		float dead_zone=5.4;
-		if (pid->output > -dead_zone&&pid->output <0 &&fabs(error)>=0.2) 
+		if (pid->output > -dead_zone&&pid->output <0) 
 			pid->output -=dead_zone;
-		if (pid->output > 0&&pid->output <dead_zone &&fabs(error)>=0.2) 
+		if (pid->output > 0&&pid->output <dead_zone) 
 			pid->output += dead_zone;
-		*/
+#endif	
+		if(fabs(pid_angle.now-pid_angle.target)<=0.15){
+			pid->output=0;
+		}
 		
     return pid->output;
 }
