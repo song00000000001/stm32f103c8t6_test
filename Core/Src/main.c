@@ -115,7 +115,6 @@ int main(void)
 	//1.电机
 	Motor_init();
 	Encoder_Init();
-	pid_init();//注释掉可通过调整target测量电机死区
 	
 	//2.串口
 	ble_Init();	
@@ -125,59 +124,55 @@ int main(void)
 	
 	//4.任务计时器
 	tim3_init();
-	int16_t counter_num=0;
   while (1)
   {
-		// 任务1: 每1ms触发一次编码器读取 (1kHz)	
-		//执行时间4us
-		if(task_flags.request_encorder_read){
-			task_flags.request_encorder_read=false;
-		}
-		
-		// 任务2: 每1ms运行一次PID计算 (1kHz)
-		if(task_flags.run_pid_loop){
+
+		// 任务: 每1ms运行一次速度环PID计算 1kHz
+		if(task_flags.run_pid_inc_loop){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
-			if(ANGLE_PID)
-			{
-				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-				pid_angle.now =  (float)counter_num*360/28000.0f;//500ppr*2倍频*28减速比
-				Motor_run(pid_cal_pos(&pid_angle));
-				//以上2条耗时17.2us
-				vofa_send(4,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target),(float)pid_angle.output);	//耗时8.9us
-			}
-			else{
-				counter_num=  (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
-				pid_angle.now =  (float)counter_num*360/28000.0f;
-				vofa_send(3,(float)pid_angle.target,(float)pid_angle.now,(float)(pid_angle.now-pid_angle.target));	//耗时8.9us
-				Motor_run(pid_angle.target);
-			}  
-			task_flags.run_pid_loop=false;
+			pid_speed_task();
+			task_flags.run_pid_inc_loop=false;
+			//23us
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 		}
 		
-		// 任务3: 每200ms更新一次OLED 显存(5Hz)
-		if(task_flags.update_oled){
-			/*HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
-			oled_showString(0,0,uart1_buf,16,1);
-			oled_showFloat(0,16,pid_angle.Kp,2,2,16,1);//耗时250us
-			oled_showFloat(7*8,16,pid_angle.Ki,2,2,16,1);
-			oled_showFloat(0,32,pid_angle.Kd,2,2,16,1);
-			oled_showFloat(7*8,32,pid_angle.target,3,1,16,1);
-			oled_showFloat(0,48,pid_angle.integral,3,1,16,1);
-			oled_showFloat(7*8,48,pid_angle.output,3,1,16,1);
-			//以上7条耗时1.498ms
-			*/
-			task_flags.update_oled=false;
+		// 任务: 每100ms运行一次角度环PID计算 100Hz
+		if(task_flags.run_pid_pos_loop){
 			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
+			#if pid_debug_pos_inc
+			#else
+			pid_angle_task();
+			#endif
+			task_flags.run_pid_pos_loop=false;
+			//11us
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
+			
 		}
 		
-		// 任务4: 每200ms更新一次OLED (5Hz)
-		if(task_flags.refresh_oled){
-			//oled_refresh();//耗时736.1us
-			task_flags.refresh_oled=false;
+		// 任务: 每200ms更新一次OLED显存 (5Hz)
+		if(0 && task_flags.update_oled){
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+			oled_showString(0,0,uart1_buf,16,1);
+			#if 1
+				pid_inc *pid_t=&pid_speed;
+				#else
+				pid_pos *pid_t=&pid_angle;
+			#endif
+			
+			oled_showFloat(0,16,pid_t->Kp,2,2,16,1);
+			oled_showFloat(7*8,16,pid_t->Ki,2,2,16,1);
+			oled_showFloat(0,32,pid_t->Kd,2,2,16,1);
+			oled_showFloat(7*8,32,pid_t->target,3,1,16,1);
+			oled_showFloat(0,48,pid_t->now,3,1,16,1);
+			oled_showFloat(7*8,48,pid_t->output,3,1,16,1);
+			
+			oled_refresh();
+			task_flags.update_oled=false;
+			//2.351ms
+			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
 		}
-		
-		//任务5:每2秒变一次target
+
+		//任务:每2秒变一次target
 		if(task_flags.change_target){
 			//pid_angle.target=-pid_angle.target;
 			task_flags.change_target=false;
