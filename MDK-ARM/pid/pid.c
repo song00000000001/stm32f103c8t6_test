@@ -103,7 +103,7 @@ static int16_t last_encoder_raw = 0;
 
 void pid_speed_task()
 {
-    int16_t current_encoder_raw = (int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
+    int16_t current_encoder_raw =0;//(int16_t)__HAL_TIM_GET_COUNTER(EN1_TIM);
     int16_t encoder_delta = current_encoder_raw - last_encoder_raw;
 		//如果电机在一个采样周期内转动超过了半圈（32767个计数），这个算法会失效。
     if (encoder_delta > 32767/2) // 用范围的一半作为阈值最稳妥

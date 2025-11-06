@@ -13,6 +13,6 @@ typedef struct task_flag_str{
 }task_flag_str;
 
 extern task_flag_str task_flags;
-
+extern volatile uint16_t target_counter;
 void tim3_init();
 #endif

@@ -6,7 +6,7 @@
 
 void Encoder_Init();
 
-#define EN1_TIM   &htim2
-#define EN1_CHN   TIM_CHANNEL_1|TIM_CHANNEL_2
+//#define EN1_TIM   &htim2
+//#define EN1_CHN   TIM_CHANNEL_1|TIM_CHANNEL_2
 
 #endif

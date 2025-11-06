@@ -32,6 +32,9 @@
 #include "encoder.h"
 #include "pid.h"
 #include "tim_self.h"
+#include "inv_mpu.h"
+#include "IIC.h"
+#include "mpu6050.h"
 
 #include <stdbool.h>
 /* USER CODE END Includes */
@@ -101,9 +104,7 @@ int main(void)
   MX_DMA_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
-  MX_TIM4_Init();
   MX_TIM1_Init();
-  MX_TIM2_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
 
@@ -113,70 +114,36 @@ int main(void)
   /* USER CODE BEGIN WHILE */
 
 	//1.电机
-	Motor_init();
-	Encoder_Init();
 	
 	//2.串口
 	ble_Init();	
 	
 	//3.oled
 	oled_Init();
-	
+	//MPU_Init();
+	mpu_dmp_init();
+		
 	//4.任务计时器
 	tim3_init();
+
+  float gpch,grol,gyaw;
+  
   while (1)
   {
-
-		// 任务: 每1ms运行一次速度环PID计算 1kHz
-		if(task_flags.run_pid_inc_loop){
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
-			pid_speed_task();
-			task_flags.run_pid_inc_loop=false;
-			//23us
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
+		if(	task_flags.update_oled){
+			 HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+			  
+			 mpu_dmp_get_data(&gpch,&grol,&gyaw);
+			 vofa_send(3,gpch,grol,gyaw);
+			  //MPU_Get_Gyroscope(&gpch, &grol, &gyaw); // 角速度
+			  //MPU_Get_Accelerometer( &ax, &ay, &az);//加速度
+			  //mpu_dmp_get_data(&pch, &rol, &yaw); // 位置
+				
+			 task_flags.update_oled = false;
+			 HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
 		}
-		
-		// 任务: 每100ms运行一次角度环PID计算 100Hz
-		if(task_flags.run_pid_pos_loop){
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
-			#if pid_debug_pos_inc
-			#else
-			pid_angle_task();
-			#endif
-			task_flags.run_pid_pos_loop=false;
-			//11us
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_10);
-			
-		}
-		
-		// 任务: 每200ms更新一次OLED显存 (5Hz)
-		if(0 && task_flags.update_oled){
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-			oled_showString(0,0,uart1_buf,16,1);
-			#if 1
-				pid_inc *pid_t=&pid_speed;
-				#else
-				pid_pos *pid_t=&pid_angle;
-			#endif
-			
-			oled_showFloat(0,16,pid_t->Kp,2,2,16,1);
-			oled_showFloat(7*8,16,pid_t->Ki,2,2,16,1);
-			oled_showFloat(0,32,pid_t->Kd,2,2,16,1);
-			oled_showFloat(7*8,32,pid_t->target,3,1,16,1);
-			oled_showFloat(0,48,pid_t->now,3,1,16,1);
-			oled_showFloat(7*8,48,pid_t->output,3,1,16,1);
-			
-			oled_refresh();
-			task_flags.update_oled=false;
-			//2.351ms
-			HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-		}
-
-		//任务:每2秒变一次target
-		if(task_flags.change_target){
-			//pid_angle.target=-pid_angle.target;
-			task_flags.change_target=false;
-		}
+	HAL_Delay(1);
+	//vofa_send(3,gpch,grol,gyaw);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

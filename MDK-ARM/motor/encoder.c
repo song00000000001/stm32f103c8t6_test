@@ -2,5 +2,5 @@
 
 void Encoder_Init()
 {
-	HAL_TIM_Encoder_Start(EN1_TIM, EN1_CHN);
+	//HAL_TIM_Encoder_Start(EN1_TIM, EN1_CHN);
 }

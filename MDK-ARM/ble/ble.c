@@ -22,6 +22,8 @@ void ble_print(uint8_t* buf,uint16_t len)
 	HAL_UART_Transmit_DMA(ble_uart,(uint8_t *) buf, len);
 }
 
+
+
 //约定发送字符串格式如下
 //"St+1000.0000E"
 //"0123456789012"

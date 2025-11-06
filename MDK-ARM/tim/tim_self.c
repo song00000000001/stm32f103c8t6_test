@@ -17,6 +17,23 @@ void tim3_init(){
 	HAL_TIM_Base_Start_IT(&htim3);
 }
 
+void user_delaynus_tim(uint32_t nus)
+{
+
+    uint16_t  differ = 0xffff-nus-5;
+    //设置定时器2的技术初始值
+  __HAL_TIM_SetCounter(&htim1,differ);
+  //开启定时器
+  HAL_TIM_Base_Start(&htim1);
+
+  while( differ<0xffff-5)
+    {
+        differ = __HAL_TIM_GetCounter(&htim1);
+    };
+ //关闭定时器
+  HAL_TIM_Base_Stop(&htim1);
+}
+
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm32f1xx_hal_tim.c 中定义为弱函数(__weak)，由用户再定义
 {
 	//1kHz Timer ISR
@@ -25,7 +42,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 
 		// 任务: 每1ms运行一次速度环PID计算 1kHz
 		task_flags.run_pid_inc_loop = true;
-		
+
 		// 任务: 每10ms运行一次角度环PID计算 100Hz
 		pid_counter++;
 		if (pid_counter >= 10) {
@@ -33,19 +50,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) // 该函数在 stm3
 			pid_counter = 0;
 		}
 
-		// 任务: 每200ms更新一次OLED显存 (5Hz)
+		// 任务: 小于20就失败
 		oled_counter++;
-		if (oled_counter == 200) {
+		if (oled_counter == 10) {
+			oled_counter=0;
 			task_flags.update_oled = true;
 		}
-		
-		// 任务: 每2s改变一次target
-		target_counter++;
-		if(target_counter >= 2000){
-			task_flags.change_target= true;
-			target_counter=0;
-		}
-		
 
 	}
 
