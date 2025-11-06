@@ -69,7 +69,7 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+extern void user_delaynus_tim(uint16_t nus);
 /* USER CODE END 0 */
 
 /**
@@ -125,7 +125,15 @@ int main(void)
 		
 	//4.任务计时器
 	tim3_init();
-
+	
+	/*while(1){
+		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+		user_delaynus_tim(1000);
+		//HAL_Delay(1);
+		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+		user_delaynus_tim(1000);
+		//HAL_Delay(1);
+	}*/
   float gpch,grol,gyaw;
   
   while (1)
