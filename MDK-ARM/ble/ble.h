@@ -2,21 +2,33 @@
 #define BLE_H
 #include "main.h"
 #include "usart.h"
+#include "stdbool.h"
+
+#define ble_send_rx_buf_debug 0
+#define sbus_send_rx_buf_debug 0
+#define sbus_send_chan 1
+#define ble_uart_send_debug 1
 
 #define ble_uart &huart1
+#define huart_sbus &huart2
 
-#define uart1_buf_size 14
+#define ble_rx_buffer_size 14
+#define SBUS_FRAME_SIZE 25
+#define BLE_TX_BUF_LEN  512 
 
-extern uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
-extern uint8_t  test_buf[];//串口发送测试字符串
+#define SBUS_CHANNEL_COUNT 16
+extern bool sbus_rx_flag;
+typedef struct {
+    int16_t channels[SBUS_CHANNEL_COUNT];
+    bool ch17;
+    bool ch18;
+    bool frame_lost;
+    bool failsafe;
+} SbusData_t;
 
 void ble_Init(void);
 void ble_print(uint8_t* buf,uint16_t len);
 void vofa_send(int num, ...);
-//struct pid_inc;  
-//struct pid_pos;
-
-//void BLE_ParsePID_pos(uint8_t *buf,struct pid_pos* pid);
-//void BLE_ParsePID_inc(uint8_t *buf,struct pid_inc* pid);
-
+void my_printf(const char *format, ...);
+void sbus_receive();
 #endif

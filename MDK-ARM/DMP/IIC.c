@@ -31,19 +31,12 @@ void IIC_GPIO_Init(void);
 extern void user_delaynus_tim(uint32_t nus);
 static void IIC_Delay(void)
 {
-    uint8_t i;
- 
-    /*　
-     	下面的时间是通过安富莱AX-Pro逻辑分析仪测试得到的。
-    	CPU主频72MHz时，在内部Flash运行, MDK工程不优化
-    	循环次数为10时，SCL频率 = 205KHz
-    	循环次数为7时，SCL频率 = 347KHz， SCL高电平时间1.5us，SCL低电平时间2.87us
-     	循环次数为5时，SCL频率 = 421KHz， SCL高电平时间1.25us，SCL低电平时间2.375us
- 
-    IAR工程编译效率高，不能设置为7
-    */
-   user_delaynus_tim(9);//小于9就通信失败
-   // for (i = 0; i < 10; i++);
+	//HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
+   // uint8_t i;
+   //user_delaynus_tim(1);//小于9就通信失败
+	//for(i=0;i<5;i++)
+		__NOP();
+	//HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_11);
 }
 
 /*

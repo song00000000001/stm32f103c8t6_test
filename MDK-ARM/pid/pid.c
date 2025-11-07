@@ -130,7 +130,7 @@ void pid_speed_task()
 		pid_speed.now = counter_num;
 #endif
 	
-		Motor_run(pid_cal_inc(&pid_speed));
+		//Motor_run(pid_cal_inc(&pid_speed));
 		
 #if pid_debug_pos_inc	
 		vofa_send(4,(float)pid_speed.target,(float)pid_speed.now,(float)global_encorder,(float)pid_speed.output);

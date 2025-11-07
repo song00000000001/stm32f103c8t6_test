@@ -19,7 +19,6 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "dma.h"
-#include "i2c.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
@@ -27,15 +26,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "ble.h"
-#include "oled.h"
-#include "motor.h"
-#include "encoder.h"
 #include "pid.h"
 #include "tim_self.h"
-#include "inv_mpu.h"
-#include "IIC.h"
-#include "mpu6050.h"
-
 #include <stdbool.h>
 /* USER CODE END Includes */
 
@@ -103,9 +95,9 @@ int main(void)
   MX_GPIO_Init();
   MX_DMA_Init();
   MX_USART1_UART_Init();
-  MX_I2C1_Init();
   MX_TIM1_Init();
   MX_TIM3_Init();
+  MX_USART2_UART_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
@@ -113,45 +105,25 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-	//1.电机
-	
 	//2.串口
 	ble_Init();	
-	
-	//3.oled
-	oled_Init();
-	//MPU_Init();
-	mpu_dmp_init();
 		
 	//4.任务计时器
 	tim3_init();
-	
-	/*while(1){
-		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-		user_delaynus_tim(1000);
-		//HAL_Delay(1);
-		HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-		user_delaynus_tim(1000);
-		//HAL_Delay(1);
-	}*/
+
   float gpch,grol,gyaw;
   
   while (1)
   {
 		if(	task_flags.update_oled){
-			 HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
-			  
-			 mpu_dmp_get_data(&gpch,&grol,&gyaw);
-			 vofa_send(3,gpch,grol,gyaw);
-			  //MPU_Get_Gyroscope(&gpch, &grol, &gyaw); // 角速度
-			  //MPU_Get_Accelerometer( &ax, &ay, &az);//加速度
-			  //mpu_dmp_get_data(&pch, &rol, &yaw); // 位置
+			// HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+			sbus_receive();
+			 //vofa_send(3,gpch,grol,gyaw);
 				
 			 task_flags.update_oled = false;
-			 HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
+			// HAL_GPIO_TogglePin(GPIOB,GPIO_PIN_12);
 		}
-	HAL_Delay(1);
-	//vofa_send(3,gpch,grol,gyaw);
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
