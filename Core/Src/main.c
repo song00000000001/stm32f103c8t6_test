@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "i2c.h"
 #include "tim.h"
 #include "usart.h"
@@ -60,6 +61,53 @@ void SystemClock_Config(void);
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
 static int16_t g_led_brightness=0;
+typedef struct {
+    /* rocker channel information */
+ int16_t ch1;
+ int16_t ch2;
+ int16_t ch3;
+ int16_t ch4;
+ /* left and right lever information */
+ uint8_t sw1;
+ uint8_t sw2;
+ /* mouse movement and button information */
+ struct
+ {
+   int16_t x;
+   int16_t y;
+   int16_t z;
+
+   uint8_t l;
+   uint8_t r;
+ } mouse;
+ /* keyboard key information */
+ union {
+   uint16_t key_code;
+   struct
+   {
+     uint16_t W : 1;
+     uint16_t S : 1;
+     uint16_t A : 1;
+     uint16_t D : 1;
+     uint16_t SHIFT : 1;
+     uint16_t CTRL : 1;
+     uint16_t Q : 1;
+     uint16_t E : 1;
+     uint16_t R : 1;
+     uint16_t F : 1;
+     uint16_t G : 1;
+     uint16_t Z : 1;
+     uint16_t X : 1;
+     uint16_t C : 1;
+     uint16_t V : 1;
+     uint16_t B : 1;
+   } bit;
+ } kb;
+ int16_t wheel;
+ bool frame_lost;
+ bool failsafe;
+} SbusData_t;
+SbusData_t my_sbus_data;
 /* USER CODE END 0 */
 
 /**
@@ -91,12 +139,13 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
   MX_TIM3_Init();
   /* USER CODE BEGIN 2 */
-
+  HAL_TIM_Base_Start_IT(&htim3);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -116,16 +165,56 @@ int main(void)
         if (brightness <= 0)   step = 5;
             
         // 3. 更新全局亮度变量 (供PWM中断使用)
-        g_led_brightness = brightness; 
-        
-        // 4. 根据当前周期延时
-	    //osDelay(breath_period_ms);//100/5=20,20*50=1000
-        HAL_Delay(50);
-        /* USER CODE END WHILE */
+        g_led_brightness = brightness;
+        HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_SET);	
+		/*	
+		switch (1)
+        {
+        case 1:
+            vofa_send(1, (float) brightness);
+            break;
+        case 2:
+            vofa_send(2, (float) brightness,(float) brightness);
+            break;
+        case 3:
+            vofa_send(3, (float) brightness,(float) brightness,(float) brightness);
+            break;
+        case 4:
+            vofa_send(4, (float) brightness,(float) brightness,(float) brightness,(float) brightness);
+            break;
+		case 5:
+            vofa_send(5, (float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness);
+            break;
+		case 6:
+            vofa_send(6, (float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness);
+            break;
+		case 7:
+            vofa_send(7, (float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness);
+            break;
+		case 8:
+            vofa_send(8, (float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness,(float) brightness);
+            break;
+        default:
+            break;
+        }*/
+        my_printf("ch1:%4dch2:%4dch3:%4dch4:%4dsw1:%dsw2:%d,l:%d,f:%d\n\0",
+            my_sbus_data.ch1, my_sbus_data.ch2,
+            my_sbus_data.ch3,my_sbus_data.ch4,
+            my_sbus_data.sw1,my_sbus_data.sw2,
+            my_sbus_data.frame_lost,my_sbus_data.failsafe);
 
-        /* USER CODE BEGIN 3 */
+        HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_RESET);			
+		//HAL_GPIO_WritePin(GPIOB,GPIO_PIN_6,GPIO_PIN_RESET);			
+		// 4. 根据当前周期延时
+	    //osDelay(breath_period_ms);
+		//100/5=20,20*50=1000
+       HAL_Delay(1);
+	
+    /* USER CODE END WHILE */
+
+    /* USER CODE BEGIN 3 */
     }
-    /* USER CODE END 3 */
+  /* USER CODE END 3 */
 }
 
 /**
@@ -187,10 +276,10 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 		//led_pwm软件,tim_f=1mhz/10=100khz,pwm_f=100khz/100=1khz
 		static uint8_t pwm_counter = 0;
 		if (pwm_counter < g_led_brightness) {
-				HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_RESET); 
+				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, GPIO_PIN_RESET); 
 		}
 		else {
-				HAL_GPIO_WritePin(GPIOC, GPIO_PIN_13, GPIO_PIN_SET);
+				HAL_GPIO_WritePin(GPIOA, GPIO_PIN_1, GPIO_PIN_SET);
 		}
 		pwm_counter++;
 		if (pwm_counter >= 100) {
