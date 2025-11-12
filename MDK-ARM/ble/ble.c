@@ -1,6 +1,5 @@
 #include "BLE.h"
 #include "string.h"
-#include "breathing_led.h"
 
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
 uint8_t  ble_txBuffer[64];//串口发送缓冲区
@@ -9,7 +8,7 @@ float freq=1;
 
 void ble_Init(void)
 {
-	HAL_UART_Transmit(ble_uart, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1, 100); //串口发送测试字符串
+	HAL_UART_Transmit(ble_uart, test_buf, sizeof(test_buf), 100); //串口发送测试字符串
 	if (HAL_UART_Receive_IT(ble_uart, uart1_buf, uart1_buf_size) != HAL_OK)//手动打开第一次串口接收,并**同时**检查状态。第二次会返回busy。
   {
     // 错误处理
@@ -20,6 +19,7 @@ void ble_Init(void)
 
 void ble_print(uint8_t* buf,uint16_t len)
 {
+	
 	HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);
 }
 
@@ -92,7 +92,6 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 							freq=1;//加小值以防除以0错误
 						if(freq>=100) //最高频率,下面计算时记得改
 							freq=100;
-						led_cycle=(uint16_t) (101- freq);
 						
         }
 				//HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串

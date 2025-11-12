@@ -1,0 +1,6 @@
+{
+    "files.associations": {
+        "breathing_led.h": "c",
+        "main.h": "c"
+    }
+}
