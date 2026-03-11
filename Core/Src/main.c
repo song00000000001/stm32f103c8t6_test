@@ -57,21 +57,47 @@ void SystemClock_Config(void);
 #define led_on HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET)
 #define led_off HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_SET)
 
-#include <stdio.h>
+
 // 测速相关变量
 uint32_t capture_val1 = 0;   // 传感器A触发时刻
 uint32_t capture_val2 = 0;   // 传感器B触发时刻
 uint16_t overflow_count = 0; // 记录溢出次数
-uint8_t  state = 0;          // 0:等待A, 1:等待B, 2:计算中
+volatile uint8_t  state = 0;          // 0:等待A, 1:等待B, 2:计算中
 
 const float DISTANCE = 0.02f; // 传感器间距 (2cm = 0.02m)
 
-/* 串口重定向：支持 printf */
+#include <stdio.h>
+#include <rt_sys.h>
+
+/* 1. 声明禁用半主机模式 */
+__asm(".global __use_no_semihosting\n\t");
+
+/* 2. 补齐链接器报错的 _ttywrch */
+// 当程序发生某些严重错误需要向控制台输出字符时，标准库会调用它
+void _ttywrch(int ch) {
+    char c = (char)ch;
+    HAL_UART_Transmit(&huart1, (uint8_t *)&c, 1, 0xFFFF);
+}
+
+/* 3. 补齐 _sys_exit 以防止报错 */
+void _sys_exit(int return_code) {
+    while (1); 
+}
+
+/* 4. 如果报错继续，补齐其他文件接口桩函数 */
+FILEHANDLE _sys_open(const char *name, int openmode) { return 0; }
+int _sys_close(FILEHANDLE fh) { return 0; }
+int _sys_write(FILEHANDLE fh, const unsigned char *buf, unsigned int len, int mode) { return 0; }
+int _sys_read(FILEHANDLE fh, unsigned char *buf, unsigned int len, int mode) { return 0; }
+int _sys_istty(FILEHANDLE fh) { return 0; }
+int _sys_seek(FILEHANDLE fh, long pos) { return 0; }
+long _sys_flen(FILEHANDLE fh) { return 0; }
+
+/* 5. 你的串口重定向函数 */
 int fputc(int ch, FILE *f) {
     HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 0xFFFF);
     return ch;
 }
-
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -125,17 +151,16 @@ int main(void)
   while (1)
   {
     long long total_ticks = ((long long)overflow_count * 65536) + (long long)capture_val2 - (long long)capture_val1;
-        
+    /*    
     if(total_ticks>=100000){//超时100000us=100ms，认为测量失败，重置状态
         state = 0;
         overflow_count = 0;
         __HAL_TIM_SET_COUNTER(&htim2, 0);
-    }
+    }     */
     if (state == 2) {
         // 计算时间差 (单位: us, 因为 PSC=71)
         // 总计数 = 溢出次数 * 65536 + (末时刻 - 初时刻)
-        long long total_ticks = ((long long)overflow_count * 65536) + (long long)capture_val2 - (long long)capture_val1;
-        
+   
         if (total_ticks > 0) {
             float time_s = (float)total_ticks / 1000000.0f; // 转换为秒
             float speed = DISTANCE / time_s;               // v = d / t
