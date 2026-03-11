@@ -18,6 +18,8 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "tim.h"
+#include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -49,6 +51,26 @@
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
+#define LED_Pin GPIO_PIN_13
+#define LED_GPIO_Port GPIOC
+
+#define led_on HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET)
+#define led_off HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_SET)
+
+#include <stdio.h>
+// 测速相关变量
+uint32_t capture_val1 = 0;   // 传感器A触发时刻
+uint32_t capture_val2 = 0;   // 传感器B触发时刻
+uint16_t overflow_count = 0; // 记录溢出次数
+uint8_t  state = 0;          // 0:等待A, 1:等待B, 2:计算中
+
+const float DISTANCE = 0.02f; // 传感器间距 (2cm = 0.02m)
+
+/* 串口重定向：支持 printf */
+int fputc(int ch, FILE *f) {
+    HAL_UART_Transmit(&huart1, (uint8_t *)&ch, 1, 0xFFFF);
+    return ch;
+}
 
 /* USER CODE END PFP */
 
@@ -86,19 +108,43 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_TIM2_Init();
+  MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  HAL_GPIO_WritePin(LED_GPIO_Port,LED_Pin,GPIO_PIN_RESET);
+  led_off;
+  // 启动定时器中断和输入捕获
+  HAL_TIM_Base_Start_IT(&htim2);              // 开启溢出中断
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_1); // 开启通道1捕获
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2); // 开启通道2捕获
+   printf("RM Dart Velocity Meter Ready!\r\n");
   while (1)
   {
+    if (state == 2) {
+        // 计算时间差 (单位: us, 因为 PSC=71)
+        // 总计数 = 溢出次数 * 65536 + (末时刻 - 初时刻)
+        long long total_ticks = ((long long)overflow_count * 65536) + (long long)capture_val2 - (long long)capture_val1;
+        
+        if (total_ticks > 0) {
+            float time_s = (float)total_ticks / 1000000.0f; // 转换为秒
+            float speed = DISTANCE / time_s;               // v = d / t
+            
+            printf("Time: %lld us | Speed: %.2f m/s\r\n", total_ticks, speed);
+        }
+
+        // 重置状态，准备下一次测量
+        state = 0;
+        overflow_count = 0;
+        __HAL_TIM_SET_COUNTER(&htim2, 0); // 计数器清零
+      }
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-  }
+    }
   /* USER CODE END 3 */
 }
 
@@ -142,7 +188,33 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+/* 定时器回调函数：处理捕获和溢出 */
+void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+        if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) {
+            if (state == 0) {
+                capture_val1 = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
+                overflow_count = 0; // 从此刻开始记录溢出
+                state = 1;
+            }
+        } 
+        else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2) {
+            if (state == 1) {
+                capture_val2 = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
+                state = 2; // 触发主循环中的计算
+            }
+        }
+    }
+}
 
+/* 溢出回调函数：处理 16 位定时器跑满的情况 */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+        if (state == 1) {
+            overflow_count++; // 仅在 A 已触发、B 未触发期间累加
+        }
+    }
+}
 /* USER CODE END 4 */
 
 /**
