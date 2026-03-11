@@ -124,6 +124,13 @@ int main(void)
    printf("RM Dart Velocity Meter Ready!\r\n");
   while (1)
   {
+    long long total_ticks = ((long long)overflow_count * 65536) + (long long)capture_val2 - (long long)capture_val1;
+        
+    if(total_ticks>=100000){//超时100000us=100ms，认为测量失败，重置状态
+        state = 0;
+        overflow_count = 0;
+        __HAL_TIM_SET_COUNTER(&htim2, 0);
+    }
     if (state == 2) {
         // 计算时间差 (单位: us, 因为 PSC=71)
         // 总计数 = 溢出次数 * 65536 + (末时刻 - 初时刻)
