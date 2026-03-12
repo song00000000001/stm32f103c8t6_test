@@ -71,14 +71,18 @@ void speed_Calculate(void)
         uint16_t start = capture_Buf[0];
         uint16_t stop = capture_Buf[1];
         uint16_t overflow_t = overflow_Count;
+        overflow_Count = 0;
         //开中断，允许新的捕获事件
-        __enable_irq();
+			  __enable_irq();
 
-        if(overflow_t > 3) { //如果溢出次数过多，说明测量数据不可靠，直接丢弃
-            capture_State = idle;
-            overflow_t = 0;
-            return;
-        }
+        // if(overflow_t > 100) { //如果溢出次数过多，说明测量数据不可靠，直接丢弃
+        //   __disable_irq();
+        //   capture_State = idle;
+        //   overflow_Count = 0;
+        //   __enable_irq();
+        //   return;
+        // }
+
         // 计算时间差，考虑定时器溢出
         uint32_t timeDiff;
         if(stop >= start) {
@@ -99,7 +103,9 @@ void speed_Calculate(void)
         oled_refresh();
         my_printf("Time: %lu us, Speed: %.3f m/s\r\n", timeDiff, speed);
         
+        __disable_irq();
         capture_State = idle;
+        __enable_irq();
     }
 }
 /* USER CODE END PFP */
@@ -150,12 +156,12 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  #if 1
-  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_1);	//启动输入捕获
-  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2);	//启动输入捕获
-  #else
-  __HAL_TIM_ENABLE(&htim2);	//或者启动定时器？需要测试
-  #endif
+
+  // 启动定时器中断和输入捕获
+  HAL_TIM_Base_Start_IT(&htim2);              // 开启溢出中断
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_1); // 开启通道1捕获
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2); // 开启通道2捕获
+
   //1.点亮板载led
   ledon();
  
@@ -164,7 +170,7 @@ int main(void)
 	
 	//3.串口
 	ble_Init();	
-	
+	my_printf("RM Dart Velocity Meter Ready!\r\n");
 	//4.oled
 	oled_Init();
 	oled_showString(0,48,(uint8_t *)"speedtest",16,1);
@@ -239,6 +245,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
         capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1); //读取通道1的捕获值
         capture_State = start_record; //更新状态为开始记录
       }
+
     }
     else if(htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2) //如果是通道2触发的中断
     {
@@ -247,6 +254,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
         capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2); //读取通道2的捕获值
         capture_State = stop_record; //更新状态为停止记录
       }
+      
     }
 	}
 }
@@ -259,10 +267,8 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if(htim->Instance == TIM2) {
         if(capture_State == start_record) {
-            //capture_State = idle; //如果在记录状态下发生溢出，直接回到空闲状态，丢弃当前测量数据
             overflow_Count++; //每次溢出，增加溢出计数器
         }
-
     }
 }
 /* USER CODE END 4 */
