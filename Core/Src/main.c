@@ -44,7 +44,30 @@
 
 /* Private macro -------------------------------------------------------------*/
 /* USER CODE BEGIN PM */
+#include <math.h>
 
+#define G 9.80665f
+#define LAUNCH_ANGLE_DEG 32.0f
+#define HEIGHT_DIFF 0.5f   // 出仓比落点高0.5m
+#define M_PI 3.141592654
+float dart_distance(float velocity)
+{
+    float theta = LAUNCH_ANGLE_DEG * M_PI / 180.0f;
+
+    float v_sin = velocity * sinf(theta);
+    float v_cos = velocity * cosf(theta);
+
+    float discriminant = v_sin * v_sin + 2.0f * G * HEIGHT_DIFF;
+
+    if(discriminant <= 0)
+        return 0;
+
+    float t = (v_sin + sqrtf(discriminant)) / G;
+
+    float distance = v_cos * t;
+
+    return distance;
+}
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
@@ -142,24 +165,25 @@ void speed_Calculate(void)
         }
 
         float speed = SENSOR_DISTANCE_M / (timeDiff * 1e-6f);
-
+        float distance = dart_distance(speed);
         // 反向给负号，或者你也可以单独显示方向字符串
         if (dir == DIR_CH2_TO_CH1)
         {
             speed = -speed;
         }
+        my_printf("Time: %lu us,Speed: %.6f m/s,Distance: %.6f\r\n",
+          timeDiff,
+          speed,
+          distance
+        );
 
         oled_showString(0, 0, (uint8_t *)"v:", 16, 1);
         oled_showFloat(16, 0, speed, 3, 6, 16, 1);
         oled_showString(0, 16,  (uint8_t *)"t:", 16, 1);
         oled_showFloat(16, 16,  (float)timeDiff, 10, 0, 16, 1);
-
+        oled_showString(0, 32,  (uint8_t *)"d:", 16, 1);
+        oled_showFloat(16, 32,  (float)distance, 3, 3, 16, 1);
         oled_refresh();
-
-        my_printf("Time: %lu us, Dir: %s, Speed: %.3f m/s\r\n",
-                  timeDiff,
-                  (dir == DIR_CH1_TO_CH2) ? "CH1->CH2" : "CH2->CH1",
-                  speed);
         return;
     }
 
