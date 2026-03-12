@@ -1,103 +1,58 @@
 #include "BLE.h"
 
+#include "string.h"
+#include <stdarg.h>
+#include "stdio.h"
+
 uint8_t  uart1_buf[uart1_buf_size];//串口接收缓冲区
-uint8_t  test_buf[]="hello world\n";//串口发送测试字符串
+uint8_t  test_buf[]="speed test\n";//串口发送测试字符串
 
 void ble_Init(void)
 {
-	HAL_UART_Transmit(ble_uart, test_buf, sizeof(test_buf)/sizeof(uint8_t)-1, 100); //串口发送测试字符串
-	if (HAL_UART_Receive_IT(ble_uart, uart1_buf, uart1_buf_size) != HAL_OK)//手动打开第一次串口接收,并**同时**检查状态。第二次会返回busy。
-  {
-    // 错误处理
-		HAL_UART_Transmit(ble_uart,(uint8_t *) "uart1_error\n",12, 100); 
-    Error_Handler();
-  }
+	HAL_UART_Transmit_DMA(ble_uart, test_buf, sizeof(test_buf)); //串口发送测试字符串
 }
 
-void ble_print(char* buf,uint16_t len)
+void ble_print(uint8_t* buf,uint16_t len)
 {
+#if 0
 	HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);
+#else
+	if(HAL_UART_Transmit_DMA( ble_uart, (uint8_t *) buf,len)==HAL_OK)
+		return;
+    else    
+        HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);//如果DMA发送失败，使用普通方式发送
+#endif
+
 }
-/*
-void BLE_ParsePID_pos(uint8_t *buf,struct pid_pos* pid)
+
+char  ble_txBuffer[BLE_TX_BUF_LEN];
+
+void my_printf(const char *format, ...)
 {
-		
-    if(buf[0] != 'A' || buf[5] != '.' || buf[1] != 'p' || buf[1] != 'i' || buf[1] != 'd' || buf[1] != 't' ) 
-			return;
 
-    float val = (buf[3] - '0') * 10 +
-                (buf[4] - '0') +
-                (buf[6] - '0') * 0.1f +
-                (buf[7] - '0') * 0.01f;
+    va_list args;
+    va_start(args, format);
 
-    val = (buf[2] == '-') ? -val : val;
-
-    switch(buf[1])
+    int len = vsnprintf(ble_txBuffer, BLE_TX_BUF_LEN, format, args);
+    if (len > 0 && len < BLE_TX_BUF_LEN)
     {
-        case 'p':
-            pid->Kp = val;
-            break;
-        case 'i':
-            pid->Ki = val;
-            break;
-        case 'd':
-            pid->Kd = val;
-            break;
-        case 't':
-            pid->target = val;
-            break;
-        default:
-            break;
+      ble_print((uint8_t *)ble_txBuffer,len);
     }
+
+    va_end(args);
 }
 
-void BLE_ParsePID_inc(uint8_t *buf,struct pid_inc* pid)
-{
-	
-    if(buf[0] != 'S' || buf[5] != '.' || buf[1] != 'p' || buf[1] != 'i' || buf[1] != 'd' || buf[1] != 't' ) 
-			return;
-
-    float val = (buf[3] - '0') * 10 +
-                (buf[4] - '0') +
-                (buf[6] - '0') * 0.1f +
-                (buf[7] - '0') * 0.01f;
-
-    val = (buf[2] == '-') ? -val : val;
-
-    switch(buf[1])
-    {
-        case 'p':
-            pid->Kp = val;
-            break;
-        case 'i':
-            pid->Ki = val;
-            break;
-        case 'd':
-            pid->Kd = val;
-            break;
-        case 't':
-            pid->target = val;
-            break;
-        default:
-            break;
-    }
-}
-*/
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
    if ( huart->Instance== USART1)
    {
-        if (uart1_buf[0] == 'S')
-        {
-            //业务逻辑
-            
-        }
-				HAL_UART_Transmit(&huart1, uart1_buf, uart1_buf_size, 100); //串口发送字符串
-				//memset(uart1_buf, 0, uart1_buf_size);
+        
         //处理完数据后，必须重新开启下一次接收
         HAL_UART_Receive_IT(&huart1, uart1_buf, uart1_buf_size);
    }
 }
+
+
 /*
 // 【新增】错误回调函数
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)

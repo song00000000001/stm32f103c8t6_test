@@ -18,6 +18,7 @@
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
+#include "dma.h"
 #include "i2c.h"
 #include "tim.h"
 #include "usart.h"
@@ -37,7 +38,8 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define ledon() HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET)
+#define ledoff() HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_SET)
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -48,14 +50,58 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
-
+//定义测速器状态枚举
+typedef enum {idle,start_record,stop_record} capture_StateTypeDef;
+volatile capture_StateTypeDef capture_State=idle;
+volatile uint16_t capture_Buf[2];
+volatile uint16_t overflow_Count=0;//溢出计数器
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
+//测速状态机实现
+void speed_Calculate(void)
+{
+    if(capture_State == stop_record) {
 
+        //临界区数据保护      
+        //关中断，防止在计算过程中被新的捕获事件打断
+        __disable_irq();
+        uint16_t start = capture_Buf[0];
+        uint16_t stop = capture_Buf[1];
+        uint16_t overflow_t = overflow_Count;
+        //开中断，允许新的捕获事件
+        __enable_irq();
+
+        if(overflow_t > 3) { //如果溢出次数过多，说明测量数据不可靠，直接丢弃
+            capture_State = idle;
+            overflow_t = 0;
+            return;
+        }
+        // 计算时间差，考虑定时器溢出
+        uint32_t timeDiff;
+        if(stop >= start) {
+            timeDiff = stop - start;
+        } 
+        else {
+            timeDiff = (0xFFFF - start) + stop + 1;
+        }
+        timeDiff+=(overflow_t*65535);
+        overflow_t = 0; //重置溢出计数器
+
+        float speed = 0.1f / (timeDiff * 1e-6f); // 假设测量距离为0.1米，定时器单位为微秒
+        // 在OLED上显示
+        oled_showString(0,0,(uint8_t *)"t:",16,1);
+        oled_showString(0,16,(uint8_t *)"v:",16,1);
+        oled_showFloat(16,0,(float)timeDiff,8,0,16,1);
+        oled_showFloat(16,16,speed,3,3,16,1);
+        oled_refresh();
+        my_printf("Time: %lu us, Speed: %.3f m/s\r\n", timeDiff, speed);
+        
+        capture_State = idle;
+    }
+}
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -92,40 +138,43 @@ int main(void)
 
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
+  MX_DMA_Init();
   MX_TIM1_Init();
   MX_USART1_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
 
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-  
+  #if 1
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_1);	//启动输入捕获
+  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2);	//启动输入捕获
+  #else
+  __HAL_TIM_ENABLE(&htim2);	//或者启动定时器？需要测试
+  #endif
   //1.点亮板载led
-  HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
+  ledon();
  
   //2.配置呼吸灯
-  led_init();
+  //led_init();
 	
 	//3.串口
 	ble_Init();	
 	
 	//4.oled
 	oled_Init();
-	oled_showString(0,16,(uint8_t *)"helloworld!",16,1);
+	oled_showString(0,48,(uint8_t *)"speedtest",16,1);
 	oled_refresh();
-	
-	//task3动态显示姓名
-	oled_show_name_rolling_adapted();
-	
+		
   while (1)
   {
-		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET);
-		HAL_Delay(500);
-		HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_SET);
-		HAL_Delay(500);
+		speed_Calculate();
+
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -177,11 +226,45 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
-// main.c
 
-/* USER CODE BEGIN 4 */
+void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
+{
+	
+	if(TIM2 == htim->Instance)
+	{
+    if(htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) //如果是通道1触发的中断
+    {
+      if(capture_State == idle) //如果当前状态是空闲
+      {
+        capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1); //读取通道1的捕获值
+        capture_State = start_record; //更新状态为开始记录
+      }
+    }
+    else if(htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2) //如果是通道2触发的中断
+    {
+      if(capture_State == start_record) //如果当前状态是开始记录
+      {
+        capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2); //读取通道2的捕获值
+        capture_State = stop_record; //更新状态为停止记录
+      }
+    }
+	}
+}
 
+//定时器溢出中断回调函数
+//溢出时间计算，定时器周期1us，ARR=65535，所以溢出时间为65536us，即65.536ms。
+//假设测量距离在3cm到10cm，则最低速度约为3cm/65.536ms=0.0457m/s，最高速度约为10cm/65.536ms=0.1526m/s。
+//实际最高速度在25m/s以下，则该定时器周期下死区和数据的比值是5cm/25m/s/1us=2000次计数，精度尚满足需求。
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if(htim->Instance == TIM2) {
+        if(capture_State == start_record) {
+            //capture_State = idle; //如果在记录状态下发生溢出，直接回到空闲状态，丢弃当前测量数据
+            overflow_Count++; //每次溢出，增加溢出计数器
+        }
 
+    }
+}
 /* USER CODE END 4 */
 
 /**
