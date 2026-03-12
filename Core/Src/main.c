@@ -75,9 +75,9 @@ volatile uint16_t overflow_Count = 0;     // 溢出计数器
 volatile uint32_t measure_StartTick = 0;  // 第一沿到来时的ms时间戳
 volatile uint32_t cooldown_UntilTick = 0; // 不应期结束时刻
 
-#define SENSOR_DISTANCE_M        0.068f      // 两传感器间距：0.066m
-#define MEASURE_COOLDOWN_MS      1000U     // 测速完成后1s不响应
-#define MEASURE_TIMEOUT_MS       200U      // 等待第二传感器超时，超时作废
+#define SENSOR_DISTANCE_M        0.068f      // 两传感器间距：0.068m
+#define MEASURE_COOLDOWN_MS      100U     // 测速完成后不响应
+#define MEASURE_TIMEOUT_MS       100U      // 等待第二传感器超时，超时作废
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -152,7 +152,7 @@ void speed_Calculate(void)
         oled_showString(0, 0, (uint8_t *)"v:", 16, 1);
         oled_showFloat(16, 0, speed, 3, 6, 16, 1);
         oled_showString(0, 16,  (uint8_t *)"t:", 16, 1);
-        oled_showFloat(16, 16,  (float)timeDiff, 8, 0, 16, 1);
+        oled_showFloat(16, 16,  (float)timeDiff, 10, 0, 16, 1);
 
         oled_refresh();
 
@@ -303,8 +303,8 @@ int main(void)
   HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2); // 开启通道2捕获
 
   //1.点亮板载led
-  ledon();
- 
+  //ledon();
+  ledoff();
   //2.配置呼吸灯
   //led_init();
 	

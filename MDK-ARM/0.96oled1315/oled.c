@@ -415,14 +415,14 @@ void oled_showString(uint8_t x,uint8_t y,const uint8_t *p,uint8_t size,uint8_t m
 }
 
 //m^n
-uint32_t oled_Pow(uint8_t m,uint8_t n)
+uint32_t oled_Pow(uint8_t m, uint8_t n)
 {
-	uint32_t result=1;
-	while(n--)
-	{
-	  result*=m;
-	}
-	return result;
+    uint32_t result = 1;
+    while(n--)
+    {
+        result *= m;
+    }
+    return result;
 }
 
 //显示数字
@@ -448,210 +448,92 @@ void oled_showNum(uint8_t x,uint8_t y,uint32_t num,uint8_t len,uint8_t size1,uin
 			}
   }
 }
-#if 0
-
-// 新增函数：显示带小数点的字符
-void oled_showCharWithDot(uint8_t x, uint8_t y, uint8_t chr, uint8_t size1, uint8_t mode)
-{
-    // 先显示普通字符
-    oled_showChar(x, y, chr, size1, mode);
-    
-    // 根据字体大小计算小数点位置
-    uint8_t dotX = x;
-    uint8_t dotY = y;
-    
-    if(size1 == 8) {
-        dotX += 6; // 6x8字体的宽度是6
-        dotY += 8; // 小数点放在字符底部
-    } 
-		else if(size1 == 12) {
-        dotX += 6; // 6x12字体的宽度是6
-        dotY += 12; // 小数点放在字符底部
-    } 
-		else if(size1 == 16) {
-        dotX += 8; // 8x16字体的宽度是8
-        dotY += 16; // 小数点放在字符底部
-    } 
-		else if(size1 == 24) {
-        dotX += 12; // 12x24字体的宽度是12
-        dotY += 24; // 小数点放在字符底部
-    }
-		dotX-=2;
-		dotY-=2;
-		
-    // 绘制小数点
-    oled_drawPoint(dotX, dotY, mode);
-		
-    if(size1 > 16) { // 对于大字体，可以画更大的点
-        oled_drawPoint(dotX+1, dotY, mode);
-        oled_drawPoint(dotX, dotY+1, mode);
-        oled_drawPoint(dotX+1, dotY+1, mode);
-    }
-}
-
-void oled_showFloat(uint8_t x, uint8_t y, float num, uint8_t integerLen, uint8_t decimalLen, uint8_t size1, uint8_t mode)
-{
-    uint8_t t, temp;
-    uint8_t isOverflow = 0;
-    
-    // 参数校验
-    if(integerLen < 1) integerLen = 1;
-    if(decimalLen > 3) decimalLen = 3;
-    
-    // 处理符号
-    uint8_t sign = '+';
-    if(num < 0) {
-        sign = '-';
-        num = -num;
-    }
-    
-    // 计算最大可显示整数值
-    uint32_t maxInteger = 1;
-    for(t = 0; t < integerLen; t++) maxInteger *= 10;
-    maxInteger -= 1;
-    
-    // 更精确的四舍五入处理
-    double roundedNum = (double)num;
-    if(decimalLen > 0) {
-        double factor = 1.0;
-        for(t = 0; t < decimalLen; t++) factor *= 10.0;
-        roundedNum = round(num * factor) / factor;
-    } else {
-        roundedNum = round(num);
-    }
-    
-    // 获取整数部分
-    uint32_t integerPart = (uint32_t)roundedNum;
-    
-    // 检查整数部分是否超界
-    if(integerPart > maxInteger) {
-        isOverflow = 1;
-        integerPart = maxInteger;
-        sign = '*';
-    }
-    
-    // 更精确的小数处理
-    uint16_t decimalPart = 0;
-    if(decimalLen > 0) {
-        double decimal = roundedNum - (double)integerPart;
-        for(t = 0; t < decimalLen; t++) decimal *= 10.0;
-        decimalPart = (uint16_t)round(decimal);
-    }
-    
-    // 显示符号位
-    oled_showChar(x, y, sign, size1, 1);
-    uint8_t x_offset = size1/2;
-    
-    // 显示整数部分（除最后一位）
-    for(t = 0; t < integerLen - 1; t++) {
-        temp = (integerPart / oled_Pow(10, integerLen - 1 - t)) % 10;
-        oled_showChar(x + x_offset + (size1/2)*t, y, temp + '0', size1, 1);
-    }
-    
-    // 显示最后一位整数和小数点（如果有小数）
-    if(decimalLen > 0) {
-        // 获取最后一位整数
-        temp = integerPart % 10;
-        // 显示带小数点的最后一位数字
-        oled_showCharWithDot(x + x_offset + (size1/2)*(integerLen - 1), y, temp + '0', size1, mode);
-        
-        // 显示小数部分
-        for(t = 0; t < decimalLen; t++) {
-            temp = (decimalPart / oled_Pow(10, decimalLen - 1 - t)) % 10;
-            oled_showChar(x + x_offset + (size1/2)*(integerLen + t), y, temp + '0', size1, 1);
-        }
-    } else {
-        // 没有小数时正常显示最后一位整数
-        temp = integerPart % 10;
-        oled_showChar(x + x_offset + (size1/2)*(integerLen - 1), y, temp + '0', size1, 1);
-    }
-}
-
-#else 
 
 void oled_showFloat(uint8_t x, uint8_t y, float num, uint8_t integerLen, uint8_t decimalLen, uint8_t size1, uint8_t mode)
 {
     uint8_t t, temp;
 
-    // 参数校验
     if(integerLen < 1) integerLen = 1;
-    if(decimalLen > 6) decimalLen = 6;   // 支持6位小数
+    if(decimalLen > 6) decimalLen = 6;
 
-    // 处理符号
     uint8_t sign = '+';
-    if(num < 0) {
+    if(num < 0.0f)
+    {
         sign = '-';
         num = -num;
     }
 
-    // 计算最大可显示整数
+    uint32_t factor = 1;
+    for(t = 0; t < decimalLen; t++)
+    {
+        factor *= 10;
+    }
+
     uint32_t maxInteger = 1;
-    for(t = 0; t < integerLen; t++) maxInteger *= 10;
+    for(t = 0; t < integerLen; t++)
+    {
+        maxInteger *= 10;
+    }
     maxInteger -= 1;
 
-    // 四舍五入
-    double roundedNum = (double)num;
-
+    /* 四舍五入到指定位数 */
+    uint32_t scaledNum;
     if(decimalLen > 0)
     {
-        double factor = 1.0;
-        for(t = 0; t < decimalLen; t++) factor *= 10.0;
-
-        roundedNum = round(roundedNum * factor) / factor;
+        scaledNum = (uint32_t)(num * factor + 0.5f);
     }
     else
     {
-        roundedNum = round(roundedNum);
+        scaledNum = (uint32_t)(num + 0.5f);
     }
 
-    // 整数部分
-    uint32_t integerPart = (uint32_t)roundedNum;
+    uint32_t integerPart;
+    uint32_t decimalPart;
 
-    // 整数越界处理
-    if(integerPart > maxInteger) {
+    if(decimalLen > 0)
+    {
+        integerPart = scaledNum / factor;
+        decimalPart = scaledNum % factor;
+    }
+    else
+    {
+        integerPart = scaledNum;
+        decimalPart = 0;
+    }
+
+    if(integerPart > maxInteger)
+    {
         integerPart = maxInteger;
+        decimalPart = 0;
         sign = '*';
     }
 
-    // 小数部分
-    uint32_t decimalPart = 0;   // 改成32位，支持6位
+    oled_showChar(x, y, sign, size1, mode);
 
-    if(decimalLen > 0)
-    {
-        double decimal = roundedNum - (double)integerPart;
-
-        double factor = 1.0;
-        for(t = 0; t < decimalLen; t++) factor *= 10.0;
-
-        decimalPart = (uint32_t)round(decimal * factor);
-    }
-
-    // 显示符号
-    oled_showChar(x, y, sign, size1, 1);
-
-    uint8_t x_offset = size1/2;
-    if(size1==8)
+    uint8_t x_offset = size1 / 2;
+    if(size1 == 8)
         x_offset += 2;
 
-    // 显示整数
-    for(t = 0; t < integerLen; t++) {
+    /* 显示整数部分 */
+    for(t = 0; t < integerLen; t++)
+    {
         temp = (integerPart / oled_Pow(10, integerLen - 1 - t)) % 10;
-        oled_showChar(x + x_offset + (x_offset)*t, y, temp + '0', size1, 1);
+        oled_showChar(x + x_offset + x_offset * t, y, temp + '0', size1, mode);
     }
 
-    // 显示小数
+    /* 显示小数部分 */
     if(decimalLen > 0)
     {
-        oled_showChar(x + x_offset + (x_offset)*integerLen, y, '.', size1, 1);
+        oled_showChar(x + x_offset + x_offset * integerLen, y, '.', size1, mode);
 
-        for(t = 0; t < decimalLen; t++) {
+        for(t = 0; t < decimalLen; t++)
+        {
             temp = (decimalPart / oled_Pow(10, decimalLen - 1 - t)) % 10;
-            oled_showChar(x + x_offset + (x_offset)*(integerLen + 1 + t), y, temp + '0', size1, 1);
+            oled_showChar(x + x_offset + x_offset * (integerLen + 1 + t), y, temp + '0', size1, mode);
         }
     }
 }
 
-#endif
 void oled_debug_interrupt(const uint8_t *p, float x)
 {
     oled_clear();
