@@ -51,63 +51,203 @@
 
 /* USER CODE BEGIN PV */
 //定义测速器状态枚举
-typedef enum {idle,start_record,stop_record} capture_StateTypeDef;
-volatile capture_StateTypeDef capture_State=idle;
-volatile uint16_t capture_Buf[2];
-volatile uint16_t overflow_Count=0;//溢出计数器
+typedef enum
+{
+    CAPTURE_IDLE = 0,
+    CAPTURE_WAIT_SECOND,
+    CAPTURE_DONE,
+    CAPTURE_COOLDOWN
+} capture_StateTypeDef;
+
+typedef enum
+{
+    DIR_NONE = 0,
+    DIR_CH1_TO_CH2,
+    DIR_CH2_TO_CH1
+} speed_DirectionTypeDef;
+
+volatile capture_StateTypeDef capture_State = CAPTURE_IDLE;
+volatile speed_DirectionTypeDef speed_Direction = DIR_NONE;
+
+volatile uint16_t capture_Buf[2] = {0};   // [0]=first, [1]=second
+volatile uint16_t overflow_Count = 0;     // 溢出计数器
+
+volatile uint32_t measure_StartTick = 0;  // 第一沿到来时的ms时间戳
+volatile uint32_t cooldown_UntilTick = 0; // 不应期结束时刻
+
+#define SENSOR_DISTANCE_M        0.068f      // 两传感器间距：0.066m
+#define MEASURE_COOLDOWN_MS      1000U     // 测速完成后1s不响应
+#define MEASURE_TIMEOUT_MS       200U      // 等待第二传感器超时，超时作废
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 //测速状态机实现
+static void reset_CaptureState(void)
+{
+    __disable_irq();
+    capture_State = CAPTURE_IDLE;
+    speed_Direction = DIR_NONE;
+    capture_Buf[0] = 0;
+    capture_Buf[1] = 0;
+    overflow_Count = 0;
+    measure_StartTick = 0;
+    __enable_irq();
+}
 void speed_Calculate(void)
 {
-    if(capture_State == stop_record) {
-
-        //临界区数据保护      
-        //关中断，防止在计算过程中被新的捕获事件打断
-        __disable_irq();
-        uint16_t start = capture_Buf[0];
-        uint16_t stop = capture_Buf[1];
-        uint16_t overflow_t = overflow_Count;
-        overflow_Count = 0;
-        //开中断，允许新的捕获事件
-			  __enable_irq();
-
-        // if(overflow_t > 100) { //如果溢出次数过多，说明测量数据不可靠，直接丢弃
-        //   __disable_irq();
-        //   capture_State = idle;
-        //   overflow_Count = 0;
-        //   __enable_irq();
-        //   return;
-        // }
-
-        // 计算时间差，考虑定时器溢出
-        uint32_t timeDiff;
-        if(stop >= start) {
-            timeDiff = stop - start;
-        } 
-        else {
-            timeDiff = (0xFFFF - start) + stop + 1;
+    // 1. 等待第二个传感器超时，则本次作废
+    if (capture_State == CAPTURE_WAIT_SECOND)
+    {
+        if ((HAL_GetTick() - measure_StartTick) > MEASURE_TIMEOUT_MS)
+        {
+            reset_CaptureState();
         }
-        timeDiff+=(overflow_t*65535);
-        overflow_t = 0; //重置溢出计数器
+        return;
+    }
 
-        float speed = 0.1f / (timeDiff * 1e-6f); // 假设测量距离为0.1米，定时器单位为微秒
-        // 在OLED上显示
-        oled_showString(0,0,(uint8_t *)"t:",16,1);
-        oled_showString(0,16,(uint8_t *)"v:",16,1);
-        oled_showFloat(16,0,(float)timeDiff,8,0,16,1);
-        oled_showFloat(16,16,speed,3,3,16,1);
-        oled_refresh();
-        my_printf("Time: %lu us, Speed: %.3f m/s\r\n", timeDiff, speed);
-        
+    // 2. 测速完成，读取并计算
+    if (capture_State == CAPTURE_DONE)
+    {
+        uint16_t first = 0, second = 0, overflow_t = 0;
+        speed_DirectionTypeDef dir = DIR_NONE;
+
         __disable_irq();
-        capture_State = idle;
+        first = capture_Buf[0];
+        second = capture_Buf[1];
+        overflow_t = overflow_Count;
+        dir = speed_Direction;
+
+        // 进入不应期
+        capture_State = CAPTURE_COOLDOWN;
+        cooldown_UntilTick = HAL_GetTick() + MEASURE_COOLDOWN_MS;
         __enable_irq();
+
+        uint32_t timeDiff;
+        if (second >= first)
+        {
+            timeDiff = second - first;
+        }
+        else
+        {
+            timeDiff = (0x10000UL - first) + second;   // 65536
+        }
+
+        timeDiff += ((uint32_t)overflow_t * 65536UL);
+
+        if (timeDiff == 0)
+        {
+            return;
+        }
+
+        float speed = SENSOR_DISTANCE_M / (timeDiff * 1e-6f);
+
+        // 反向给负号，或者你也可以单独显示方向字符串
+        if (dir == DIR_CH2_TO_CH1)
+        {
+            speed = -speed;
+        }
+
+        oled_showString(0, 0, (uint8_t *)"v:", 16, 1);
+        oled_showFloat(16, 0, speed, 3, 6, 16, 1);
+        oled_showString(0, 16,  (uint8_t *)"t:", 16, 1);
+        oled_showFloat(16, 16,  (float)timeDiff, 8, 0, 16, 1);
+
+        oled_refresh();
+
+        my_printf("Time: %lu us, Dir: %s, Speed: %.3f m/s\r\n",
+                  timeDiff,
+                  (dir == DIR_CH1_TO_CH2) ? "CH1->CH2" : "CH2->CH1",
+                  speed);
+        return;
+    }
+
+    // 3. 不应期结束，恢复空闲
+    if (capture_State == CAPTURE_COOLDOWN)
+    {
+        if ((int32_t)(HAL_GetTick() - cooldown_UntilTick) >= 0)
+        {
+            reset_CaptureState();
+        }
     }
 }
+void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance != TIM2)
+        return;
+
+    uint32_t nowTick = HAL_GetTick();
+
+    // 1. 不应期内直接忽略所有触发
+    if (capture_State == CAPTURE_COOLDOWN)
+    {
+        if ((int32_t)(nowTick - cooldown_UntilTick) < 0)
+        {
+            return;
+        }
+        else
+        {
+            reset_CaptureState();
+        }
+    }
+
+    // 2. 空闲状态：谁先到就记录谁，决定方向
+    if (capture_State == CAPTURE_IDLE)
+    {
+        if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1)
+        {
+            capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
+            speed_Direction = DIR_CH1_TO_CH2;
+            overflow_Count = 0;
+            measure_StartTick = nowTick;
+            capture_State = CAPTURE_WAIT_SECOND;
+        }
+        else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2)
+        {
+            capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
+            speed_Direction = DIR_CH2_TO_CH1;
+            overflow_Count = 0;
+            measure_StartTick = nowTick;
+            capture_State = CAPTURE_WAIT_SECOND;
+        }
+        return;
+    }
+
+    // 3. 等待第二个传感器：只接受“另一侧”的通道
+    if (capture_State == CAPTURE_WAIT_SECOND)
+    {
+        if ((speed_Direction == DIR_CH1_TO_CH2) &&
+            (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2))
+        {
+            capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
+            capture_State = CAPTURE_DONE;
+        }
+        else if ((speed_Direction == DIR_CH2_TO_CH1) &&
+                 (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1))
+        {
+            capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
+            capture_State = CAPTURE_DONE;
+        }
+        else
+        {
+            // 同一个传感器重复触发，直接忽略
+            // 不重置状态，继续等正确的第二个传感器
+        }
+    }
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
+{
+    if (htim->Instance == TIM2)
+    {
+        if (capture_State == CAPTURE_WAIT_SECOND)
+        {
+            overflow_Count++;
+        }
+    }
+}
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -233,44 +373,6 @@ void SystemClock_Config(void)
 
 /* USER CODE BEGIN 4 */
 
-void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
-{
-	
-	if(TIM2 == htim->Instance)
-	{
-    if(htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1) //如果是通道1触发的中断
-    {
-      if(capture_State == idle) //如果当前状态是空闲
-      {
-        capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1); //读取通道1的捕获值
-        capture_State = start_record; //更新状态为开始记录
-      }
-
-    }
-    else if(htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2) //如果是通道2触发的中断
-    {
-      if(capture_State == start_record) //如果当前状态是开始记录
-      {
-        capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2); //读取通道2的捕获值
-        capture_State = stop_record; //更新状态为停止记录
-      }
-      
-    }
-	}
-}
-
-//定时器溢出中断回调函数
-//溢出时间计算，定时器周期1us，ARR=65535，所以溢出时间为65536us，即65.536ms。
-//假设测量距离在3cm到10cm，则最低速度约为3cm/65.536ms=0.0457m/s，最高速度约为10cm/65.536ms=0.1526m/s。
-//实际最高速度在25m/s以下，则该定时器周期下死区和数据的比值是5cm/25m/s/1us=2000次计数，精度尚满足需求。
-void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
-{
-    if(htim->Instance == TIM2) {
-        if(capture_State == start_record) {
-            overflow_Count++; //每次溢出，增加溢出计数器
-        }
-    }
-}
 /* USER CODE END 4 */
 
 /**
