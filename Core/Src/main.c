@@ -73,190 +73,127 @@ float dart_distance(float velocity)
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-//定义测速器状态枚举
-typedef enum
-{
-    CAPTURE_IDLE = 0,
-    CAPTURE_WAIT_SECOND,
-    CAPTURE_DONE,
-    CAPTURE_COOLDOWN
-} capture_StateTypeDef;
+volatile uint16_t capture_StartCnt = 0;
+volatile uint16_t capture_EndCnt = 0;
+volatile uint32_t overflow_Count = 0;
 
-typedef enum
-{
-    DIR_NONE = 0,
-    DIR_CH1_TO_CH2,
-    DIR_CH2_TO_CH1
-} speed_DirectionTypeDef;
+volatile uint8_t measuring = 0;       // 已进入遮挡，等待离开
+volatile uint8_t measure_Done = 0;    // 一次测量完成
+volatile uint32_t cooldown_UntilTick = 0;
 
-volatile capture_StateTypeDef capture_State = CAPTURE_IDLE;
-volatile speed_DirectionTypeDef speed_Direction = DIR_NONE;
+#define DART_BLOCK_LENGTH_M      0.068f   // 飞镖“有效遮挡长度”，先用 0.068m，后续建议实测标定
+#define MEASURE_COOLDOWN_MS      500U     // 一次测完后不应期
+#define MIN_BLOCK_TIME_US        20U     // 小于这个值视为毛刺/误触发
+#define MAX_BLOCK_TIME_US     1000000U     // 大于这个值视为无效
 
-volatile uint16_t capture_Buf[2] = {0};   // [0]=first, [1]=second
-volatile uint16_t overflow_Count = 0;     // 溢出计数器
 
-volatile uint32_t measure_StartTick = 0;  // 第一沿到来时的ms时间戳
-volatile uint32_t cooldown_UntilTick = 0; // 不应期结束时刻
-
-#define SENSOR_DISTANCE_M        0.068f      // 两传感器间距：0.068m
-#define MEASURE_COOLDOWN_MS      100U     // 测速完成后不响应
-#define MEASURE_TIMEOUT_MS       100U      // 等待第二传感器超时，超时作废
+#define SPEED_SENSOR_GPIO_Port   GPIOA
+#define SPEED_SENSOR_Pin         GPIO_PIN_0
 /* USER CODE END PV */
+
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-//测速状态机实现
-static void reset_CaptureState(void)
+static void reset_SpeedMeasure(void)
 {
     __disable_irq();
-    capture_State = CAPTURE_IDLE;
-    speed_Direction = DIR_NONE;
-    capture_Buf[0] = 0;
-    capture_Buf[1] = 0;
+    capture_StartCnt = 0;
+    capture_EndCnt = 0;
     overflow_Count = 0;
-    measure_StartTick = 0;
+    measuring = 0;
+    measure_Done = 0;
     __enable_irq();
 }
+
 void speed_Calculate(void)
 {
-    // 1. 等待第二个传感器超时，则本次作废
-    if (capture_State == CAPTURE_WAIT_SECOND)
+    if (!measure_Done)
+        return;
+
+    uint16_t startCnt, endCnt;
+    uint32_t ovf;
+    uint32_t blockTimeUs;
+
+    __disable_irq();
+    startCnt = capture_StartCnt;
+    endCnt = capture_EndCnt;
+    ovf = overflow_Count;
+    measure_Done = 0;
+    __enable_irq();
+
+    if (endCnt >= startCnt)
     {
-        if ((HAL_GetTick() - measure_StartTick) > MEASURE_TIMEOUT_MS)
-        {
-            reset_CaptureState();
-        }
+        blockTimeUs = endCnt - startCnt;
+    }
+    else
+    {
+        blockTimeUs = (0x10000UL - startCnt) + endCnt;
+    }
+
+    blockTimeUs += ovf * 65536UL;
+
+    if (blockTimeUs < MIN_BLOCK_TIME_US || blockTimeUs > MAX_BLOCK_TIME_US)
+    {
+        my_printf("Invalid pulse width: %lu us\r\n", blockTimeUs);
         return;
     }
 
-    // 2. 测速完成，读取并计算
-    if (capture_State == CAPTURE_DONE)
-    {
-        uint16_t first = 0, second = 0, overflow_t = 0;
-        speed_DirectionTypeDef dir = DIR_NONE;
+    float speed = DART_BLOCK_LENGTH_M / (blockTimeUs * 1e-6f);
+    float distance = dart_distance(speed);
 
-        __disable_irq();
-        first = capture_Buf[0];
-        second = capture_Buf[1];
-        overflow_t = overflow_Count;
-        dir = speed_Direction;
+    my_printf("BlockTime: %lu us, Speed: %.6f m/s, Distance: %.6f m\r\n",
+              blockTimeUs, speed, distance);
 
-        // 进入不应期
-        capture_State = CAPTURE_COOLDOWN;
-        cooldown_UntilTick = HAL_GetTick() + MEASURE_COOLDOWN_MS;
-        __enable_irq();
+    oled_showString(0, 0,  (uint8_t *)"v:", 16, 1);
+    oled_showFloat(16, 0, speed, 3, 6, 16, 1);
 
-        uint32_t timeDiff;
-        if (second >= first)
-        {
-            timeDiff = second - first;
-        }
-        else
-        {
-            timeDiff = (0x10000UL - first) + second;   // 65536
-        }
+    oled_showString(0, 16, (uint8_t *)"t:", 16, 1);
+    oled_showFloat(16, 16, (float)blockTimeUs, 10, 0, 16, 1);
 
-        timeDiff += ((uint32_t)overflow_t * 65536UL);
+    oled_showString(0, 32, (uint8_t *)"d:", 16, 1);
+    oled_showFloat(16, 32, distance, 3, 3, 16, 1);
 
-        if (timeDiff == 0)
-        {
-            return;
-        }
-
-        float speed = SENSOR_DISTANCE_M / (timeDiff * 1e-6f);
-        float distance = dart_distance(speed);
-        // 反向给负号，或者你也可以单独显示方向字符串
-        if (dir == DIR_CH2_TO_CH1)
-        {
-            speed = -speed;
-        }
-        my_printf("Time: %lu us,Speed: %.6f m/s,Distance: %.6f\r\n",
-          timeDiff,
-          speed,
-          distance
-        );
-
-        oled_showString(0, 0, (uint8_t *)"v:", 16, 1);
-        oled_showFloat(16, 0, speed, 3, 6, 16, 1);
-        oled_showString(0, 16,  (uint8_t *)"t:", 16, 1);
-        oled_showFloat(16, 16,  (float)timeDiff, 10, 0, 16, 1);
-        oled_showString(0, 32,  (uint8_t *)"d:", 16, 1);
-        oled_showFloat(16, 32,  (float)distance, 3, 3, 16, 1);
-        oled_refresh();
-        return;
-    }
-
-    // 3. 不应期结束，恢复空闲
-    if (capture_State == CAPTURE_COOLDOWN)
-    {
-        if ((int32_t)(HAL_GetTick() - cooldown_UntilTick) >= 0)
-        {
-            reset_CaptureState();
-        }
-    }
+    oled_refresh();
 }
-void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
+
+void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 {
-    if (htim->Instance != TIM2)
+    if (GPIO_Pin != SPEED_SENSOR_Pin)
         return;
 
     uint32_t nowTick = HAL_GetTick();
 
-    // 1. 不应期内直接忽略所有触发
-    if (capture_State == CAPTURE_COOLDOWN)
-    {
-        if ((int32_t)(nowTick - cooldown_UntilTick) < 0)
-        {
-            return;
-        }
-        else
-        {
-            reset_CaptureState();
-        }
-    }
-
-    // 2. 空闲状态：谁先到就记录谁，决定方向
-    if (capture_State == CAPTURE_IDLE)
-    {
-        if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1)
-        {
-            capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
-            speed_Direction = DIR_CH1_TO_CH2;
-            overflow_Count = 0;
-            measure_StartTick = nowTick;
-            capture_State = CAPTURE_WAIT_SECOND;
-        }
-        else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2)
-        {
-            capture_Buf[0] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
-            speed_Direction = DIR_CH2_TO_CH1;
-            overflow_Count = 0;
-            measure_StartTick = nowTick;
-            capture_State = CAPTURE_WAIT_SECOND;
-        }
+    /* 不应期内直接忽略 */
+    if ((int32_t)(nowTick - cooldown_UntilTick) < 0)
         return;
-    }
 
-    // 3. 等待第二个传感器：只接受“另一侧”的通道
-    if (capture_State == CAPTURE_WAIT_SECOND)
+    uint16_t nowCnt = __HAL_TIM_GET_COUNTER(&htim2);
+    GPIO_PinState pinState = HAL_GPIO_ReadPin(SPEED_SENSOR_GPIO_Port, SPEED_SENSOR_Pin);
+
+    /* 假设：无遮挡=高电平，遮挡=低电平
+       所以：
+       下降沿后当前读到低电平 => 进入遮挡
+       上升沿后当前读到高电平 => 离开遮挡
+    */
+
+    if (pinState == GPIO_PIN_RESET)
     {
-        if ((speed_Direction == DIR_CH1_TO_CH2) &&
-            (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2))
+        /* 进入遮挡：重新开始一次测量 */
+        capture_StartCnt = nowCnt;
+        overflow_Count = 0;
+        measuring = 1;
+        measure_Done = 0;
+    }
+    else
+    {
+        /* 离开遮挡：结束测量 */
+        if (measuring)
         {
-            capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
-            capture_State = CAPTURE_DONE;
-        }
-        else if ((speed_Direction == DIR_CH2_TO_CH1) &&
-                 (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1))
-        {
-            capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
-            capture_State = CAPTURE_DONE;
-        }
-        else
-        {
-            // 同一个传感器重复触发，直接忽略
-            // 不重置状态，继续等正确的第二个传感器
+            capture_EndCnt = nowCnt;
+            measuring = 0;
+            measure_Done = 1;
+            cooldown_UntilTick = HAL_GetTick() + MEASURE_COOLDOWN_MS;
         }
     }
 }
@@ -265,13 +202,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == TIM2)
     {
-        if (capture_State == CAPTURE_WAIT_SECOND)
+        if (measuring)
         {
             overflow_Count++;
         }
     }
 }
-
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -321,17 +257,15 @@ int main(void)
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
 
-  // 启动定时器中断和输入捕获
-  HAL_TIM_Base_Start_IT(&htim2);              // 开启溢出中断
-  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_1); // 开启通道1捕获
-  HAL_TIM_IC_Start_IT(&htim2, TIM_CHANNEL_2); // 开启通道2捕获
+     // 启动 TIM2 作为自由运行计时器
+    HAL_TIM_Base_Start_IT(&htim2);
 
-  //1.点亮板载led
-  //ledon();
-  ledoff();
-  //2.配置呼吸灯
-  //led_init();
-	
+    //1.点亮板载led
+    //ledon();
+    ledoff();
+    //2.配置呼吸灯
+    //led_init();
+        
 	//3.串口
 	ble_Init();	
 	my_printf("RM Dart Velocity Meter Ready!\r\n");
@@ -340,11 +274,9 @@ int main(void)
 	oled_showString(0,48,(uint8_t *)"speedtest",16,1);
 	oled_refresh();
 		
-  while (1)
-  {
+    while (1)
+    {
 		speed_Calculate();
-
-
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
