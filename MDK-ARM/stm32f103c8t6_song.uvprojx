@@ -341,7 +341,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32F103xB</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble</IncludePath>
+              <IncludePath>../Core/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc;../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy;../Drivers/CMSIS/Device/ST/STM32F1xx/Include;../Drivers/CMSIS/Include;./0.96oled1315;./breathing_led;./ble;.\usp_service</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -880,6 +880,21 @@
               <FileName>oledfont.h</FileName>
               <FileType>5</FileType>
               <FilePath>.\0.96oled1315\oledfont.h</FilePath>
+            </File>
+          </Files>
+        </Group>
+        <Group>
+          <GroupName>usp_services</GroupName>
+          <Files>
+            <File>
+              <FileName>usp_service.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>.\usp_service\usp_service.c</FilePath>
+            </File>
+            <File>
+              <FileName>usp_service.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>.\usp_service\usp_service.h</FilePath>
             </File>
           </Files>
         </Group>
