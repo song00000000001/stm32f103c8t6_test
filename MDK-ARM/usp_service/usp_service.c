@@ -22,7 +22,7 @@ static volatile USB_ServiceParam_t s_param = {
     .min_block_time_us = 5000U,
     .max_block_time_us = 100000U,
     .cooldown_ms = 300U,
-    .blocked_level = 0U
+    .blocked_level = 1U
 };
 
 static volatile USB_ServiceDebug_t s_dbg = {0};
