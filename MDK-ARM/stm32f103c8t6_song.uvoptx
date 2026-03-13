@@ -163,12 +163,17 @@
         <Ww>
           <count>0</count>
           <WinNumber>1</WinNumber>
-          <ItemText>gSpeedParam,0x0A</ItemText>
+          <ItemText>s_param,0x0A</ItemText>
         </Ww>
         <Ww>
           <count>1</count>
           <WinNumber>1</WinNumber>
-          <ItemText>gSpeedDbg,0x0A</ItemText>
+          <ItemText>s_dbg,0x0A</ItemText>
+        </Ww>
+        <Ww>
+          <count>2</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>htim</ItemText>
         </Ww>
       </WatchWindow1>
       <Tracepoint>
