@@ -40,6 +40,11 @@
 /* USER CODE BEGIN PD */
 #define ledon() HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_RESET)
 #define ledoff() HAL_GPIO_WritePin(led_board_GPIO_Port,led_board_Pin,GPIO_PIN_SET)
+#define debug_Pin GPIO_PIN_0
+#define debug_GPIO_Port GPIOB
+#define debug_on() HAL_GPIO_WritePin(debug_GPIO_Port,debug_Pin,GPIO_PIN_SET)
+#define debug_off() HAL_GPIO_WritePin(debug_GPIO_Port,debug_Pin,GPIO_PIN_RESET)
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -99,8 +104,8 @@ volatile uint32_t measure_StartTick = 0;  // 第一沿到来时的ms时间戳
 volatile uint32_t cooldown_UntilTick = 0; // 不应期结束时刻
 
 #define SENSOR_DISTANCE_M        0.068f      // 两传感器间距：0.068m
-#define MEASURE_COOLDOWN_MS      100U     // 测速完成后不响应
-#define MEASURE_TIMEOUT_MS       100U      // 等待第二传感器超时，超时作废
+#define MEASURE_COOLDOWN_MS      1000U     // 测速完成后不响应
+#define MEASURE_TIMEOUT_MS       1000U      // 等待第二传感器超时，超时作废
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -226,6 +231,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
             overflow_Count = 0;
             measure_StartTick = nowTick;
             capture_State = CAPTURE_WAIT_SECOND;
+            debug_on();
         }
         else if (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2)
         {
@@ -234,6 +240,7 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
             overflow_Count = 0;
             measure_StartTick = nowTick;
             capture_State = CAPTURE_WAIT_SECOND;
+            debug_on();
         }
         return;
     }
@@ -246,17 +253,20 @@ void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
         {
             capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
             capture_State = CAPTURE_DONE;
+            debug_off();
         }
         else if ((speed_Direction == DIR_CH2_TO_CH1) &&
                  (htim->Channel == HAL_TIM_ACTIVE_CHANNEL_1))
         {
             capture_Buf[1] = HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_1);
             capture_State = CAPTURE_DONE;
+            debug_off();
         }
         else
         {
-            // 同一个传感器重复触发，直接忽略
-            // 不重置状态，继续等正确的第二个传感器
+            // 同一个传感器重复触发，重置状态
+            reset_CaptureState();
+            debug_off();
         }
     }
 }
@@ -309,9 +319,7 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_DMA_Init();
-  MX_TIM1_Init();
   MX_USART1_UART_Init();
-  MX_TIM4_Init();
   MX_TIM2_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
