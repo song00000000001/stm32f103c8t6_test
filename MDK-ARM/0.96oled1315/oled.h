@@ -9,10 +9,10 @@
 #if oled_INTERFACE == 1 
     #include "spi.h"
     #define oled_spi hspi1           //###选择spi
-    #define oled_RES_Pin GPIO_PIN_0 //###修改GPIO
-    #define oled_RES_GPIO_Port GPIOB
-    #define oled_DC_Pin GPIO_PIN_1
-    #define oled_DC_GPIO_Port GPIOB
+    #define oled_RES_Pin GPIO_PIN_3 //###修改GPIO
+    #define oled_RES_GPIO_Port GPIOA
+    #define oled_DC_Pin GPIO_PIN_4
+    #define oled_DC_GPIO_Port GPIOA
     #define oled_RES_Clr()  HAL_GPIO_WritePin(oled_RES_GPIO_Port,oled_RES_Pin, GPIO_PIN_RESET)
     #define oled_RES_Set()  HAL_GPIO_WritePin(oled_RES_GPIO_Port,oled_RES_Pin, GPIO_PIN_SET)
     #define oled_DC_Clr()   HAL_GPIO_WritePin(oled_DC_GPIO_Port,oled_DC_Pin, GPIO_PIN_RESET)

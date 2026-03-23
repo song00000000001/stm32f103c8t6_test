@@ -10,9 +10,7 @@ extern "C" {
 typedef enum
 {
     USB_SERVICE_IDLE = 0,
-    USB_SERVICE_WAIT_LOW_STABLE,
     USB_SERVICE_MEASURING,
-    USB_SERVICE_WAIT_HIGH_STABLE,
     USB_SERVICE_COOLDOWN
 } USB_ServiceState_t;
 
@@ -23,14 +21,14 @@ typedef struct
     float height_diff_m;
     float gravity;
 
-    uint32_t sample_period_us;
-    uint32_t low_stable_us;
-    uint32_t high_stable_us;
+    uint32_t sample_period_us;   // 保留字段，当前边沿直测版本不再依赖它
+    uint32_t low_stable_us;      // 保留字段，当前版本不再使用
+    uint32_t high_stable_us;     // 保留字段，当前版本不再使用
     uint32_t min_block_time_us;
     uint32_t max_block_time_us;
     uint32_t cooldown_ms;
 
-    uint8_t blocked_level;
+    uint8_t blocked_level;       // 新传感器：遮挡态为高电平时设为 1
 } USB_ServiceParam_t;
 
 typedef struct
@@ -47,8 +45,8 @@ typedef struct
     volatile uint32_t invalid_measure_count;
     volatile uint32_t valid_measure_count;
 
-    volatile uint32_t pending_fall_us;
-    volatile uint32_t pending_rise_us;
+    volatile uint32_t pending_fall_us;   // 保留兼容，当前版本不使用
+    volatile uint32_t pending_rise_us;   // 保留兼容，当前版本不使用
     volatile uint32_t start_us;
     volatile uint32_t end_us;
     volatile uint32_t last_block_time_us;
@@ -78,4 +76,3 @@ volatile USB_ServiceDebug_t *USB_Service_Debug(void);
 #ifdef __cplusplus
 }
 #endif
-

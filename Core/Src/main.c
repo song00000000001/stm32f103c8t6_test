@@ -93,11 +93,10 @@ int main(void)
   /* Initialize all configured peripherals */
   MX_GPIO_Init();
   MX_DMA_Init();
-  MX_TIM1_Init();
   MX_USART1_UART_Init();
-  MX_TIM4_Init();
   MX_TIM2_Init();
   MX_SPI1_Init();
+  MX_TIM4_Init();
   /* USER CODE BEGIN 2 */
   ledoff();
   ble_Init();
@@ -126,7 +125,7 @@ int main(void)
 
         if (USB_Service_FetchResult(&speed, &distance, &block_us))
         {
-            my_printf("BlockTime: %lu us, Speed: %.6f m/s, Distance: %.6f m\r\n",
+            my_printf("T：%lu，S：%.6f，D：%.6f\r\n",
                     block_us, speed, distance);
 
             oled_showString(0, 0,  (uint8_t *)"v:", 16, 1);

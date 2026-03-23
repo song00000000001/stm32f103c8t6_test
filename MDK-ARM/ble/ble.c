@@ -19,8 +19,8 @@ void ble_print(uint8_t* buf,uint16_t len)
 #else
 	if(HAL_UART_Transmit_DMA( ble_uart, (uint8_t *) buf,len)==HAL_OK)
 		return;
-    else    
-        HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);//如果DMA发送失败，使用普通方式发送
+    //else    
+        //HAL_UART_Transmit(ble_uart,(uint8_t *) buf, len, 100);//如果DMA发送失败，使用普通方式发送
 #endif
 
 }
